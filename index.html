@@ -782,7 +782,7 @@ function sheet(title,body,cls=''){
   $('#scrim').innerHTML=`<div class="sheet ${cls}" role="dialog" aria-modal="true"><div class="sheet-h"><h2>${esc(title)}</h2><button class="icon-btn" data-a="close" aria-label="${t('Close window')}">${ic('x')}</button></div><div class="sheet-b">${body}</div></div>`;
   if(!$('#scrim').classList.contains('on'))SHEET_FROM=document.activeElement;
   $('#scrim').classList.add('on');
-  setTimeout(()=>{if($('#scrim').contains(document.activeElement)&&document.activeElement!==$('#scrim'))return;const f=$('#scrim [autofocus]')||$('#scrim .sheet-b').querySelector(FOCUSABLE)||$('#scrim [data-a=close]');f?.focus()},60);
+  setTimeout(()=>{const sc=$('#scrim');if(!sc.classList.contains('on')||sc.contains(document.activeElement)&&document.activeElement!==sc)return;const f=$('#scrim [autofocus]')||$('#scrim .sheet-b')?.querySelector(FOCUSABLE)||$('#scrim [data-a=close]');f?.focus()},60);
 }
 let SHEET_FROM=null;
 const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
