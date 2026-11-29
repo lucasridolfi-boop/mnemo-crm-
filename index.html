@@ -780,10 +780,18 @@ function undoToast(msg,snap,after){toast(msg,{label:t('Undo'),run:()=>{const o=J
 function toast(msg,act){const el=$('#toast');el.textContent=msg;el.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{el.classList.remove('on','act');act.run()};el.appendChild(b)}el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on','act'),act?7000:3200)}
 function sheet(title,body,cls=''){
   $('#scrim').innerHTML=`<div class="sheet ${cls}" role="dialog" aria-modal="true"><div class="sheet-h"><h2>${esc(title)}</h2><button class="icon-btn" data-a="close" aria-label="${t('Close window')}">${ic('x')}</button></div><div class="sheet-b">${body}</div></div>`;
+  if(!$('#scrim').classList.contains('on'))SHEET_FROM=document.activeElement;
   $('#scrim').classList.add('on');
-  setTimeout(()=>$('#scrim [autofocus]')?.focus(),60);
+  setTimeout(()=>{if($('#scrim').contains(document.activeElement)&&document.activeElement!==$('#scrim'))return;const f=$('#scrim [autofocus]')||$('#scrim .sheet-b').querySelector(FOCUSABLE)||$('#scrim [data-a=close]');f?.focus()},60);
 }
-function closeSheet(){recAbort();if(window.BULK){if(!BULK.keep){BULK.q=[];BULK.n=0}BULK.keep=false}$('#scrim').classList.remove('on');$('#scrim').innerHTML='';PAL.open=false}
+let SHEET_FROM=null;
+const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+// Keep Tab inside an open sheet (modal), like a native dialog.
+document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!$('#scrim').classList.contains('on'))return;
+  const f=[...$('#scrim').querySelectorAll(FOCUSABLE)].filter(x=>x.offsetParent!==null||x===document.activeElement);if(!f.length)return;
+  const i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}});
+function closeSheet(){recAbort();if(window.BULK){if(!BULK.keep){BULK.q=[];BULK.n=0}BULK.keep=false}const was=$('#scrim').classList.contains('on');$('#scrim').classList.remove('on');$('#scrim').innerHTML='';PAL.open=false;
+  if(was&&SHEET_FROM&&document.contains(SHEET_FROM)&&!(window.LOCK&&LOCK.on))try{SHEET_FROM.focus({preventScroll:true})}catch(e){}SHEET_FROM=null}
 A.close=closeSheet;
 A['onb-next']=()=>{ONB.step=Math.min(ONB_STEPS,ONB.step+1);onbRender();$('#onb')?.scrollTo(0,0)};
 A['onb-back']=()=>{ONB.step=Math.max(0,ONB.step-1);onbRender()};
@@ -1120,7 +1128,7 @@ const service=u=>{let h='';try{h=new URL(u).hostname+new URL(u).pathname}catch(e
 const lkOwner=(k,id)=>k==='d'?S.deals.find(d=>String(d.id)===String(id)):person(id);
 function linksBlock(k,o){
   const l=o.files||[];
-  return`<div class="lk" id="lk-${k}-${o.id}">${l.map(x=>`<div class="lk-row"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="lk-ic">${ic('up',14)}</span><span class="row-main"><b>${esc(x.label||service(x.url))}</b><span>${esc(service(x.url))}${x.at?' · '+esc(fmtDate(x.at)):''}</span></span></a><button class="icon-btn" style="width:30px;height:30px" data-a="lk-del" data-k="${k}" data-id="${o.id}" data-l="${x.id}" aria-label="${t('Remove link')}">${ic('x',14)}</button></div>`).join('')}
+  return`<div class="lk" id="lk-${k}-${o.id}">${l.map(x=>`<div class="lk-row"><a href="${esc(safeUrl(x.url))||'#'}" target="_blank" rel="noopener noreferrer"><span class="lk-ic">${ic('up',14)}</span><span class="row-main"><b>${esc(x.label||service(x.url))}</b><span>${esc(service(x.url))}${x.at?' · '+esc(fmtDate(x.at)):''}</span></span></a><button class="icon-btn" style="width:30px;height:30px" data-a="lk-del" data-k="${k}" data-id="${o.id}" data-l="${x.id}" aria-label="${t('Remove link')}">${ic('x',14)}</button></div>`).join('')}
     <div class="lk-add"><input class="input" data-lk="url" type="url" inputmode="url" placeholder="${t('Paste a link — data room, deck, term sheet…')}" aria-label="${t('Link')}" data-enter="lk-add" data-k="${k}" data-id="${o.id}"><input class="input" data-lk="label" placeholder="${t('Name (optional)')}" aria-label="${t('Name (optional)')}" data-enter="lk-add" data-k="${k}" data-id="${o.id}"><button class="btn sm" data-a="lk-add" data-k="${k}" data-id="${o.id}">${t('Add')}</button></div></div>`;
 }
 const lkRefresh=(k,o)=>{const el=$(`#lk-${k}-${o.id}`);if(el)el.outerHTML=linksBlock(k,o)};
@@ -2061,8 +2069,8 @@ A['ck-del']=el=>{const d=ckDeal(el);if(!d)return;d.check=ckOf(d).filter(x=>Strin
 // ── Deal stakeholders (Salesforce/Affinity-style buying committee): people of Mnemo with a role on the deal
 const DROLE=[['decider','Decision-maker'],['sponsor','Champion'],['advisor','Advisor'],['coinv','Co-investor'],['blocker','Blocker'],['other','Involved']];
 const droleName=k=>t((DROLE.find(r=>r[0]===k)||DROLE[5])[1]);
-const teamOf=d=>(d.team||[]).filter(x=>person(x.id));
-const dealsOfPerson=c=>S.deals.filter(d=>String(d.contactId)===String(c.id)||(d.team||[]).some(x=>String(x.id)===String(c.id)));
+const teamOf=d=>(Array.isArray(d.team)?d.team:[]).filter(x=>x&&person(x.id));
+const dealsOfPerson=c=>S.deals.filter(d=>String(d.contactId)===String(c.id)||teamOf(d).some(x=>String(x.id)===String(c.id)));
 function teamBlock(d){const l=teamOf(d),open=!['won','lost'].includes(d.stage),dec=l.filter(x=>x.role==='decider'),ids=new Set(l.map(x=>String(x.id)));
   const opts=S.clients.filter(c=>!ids.has(String(c.id))).sort((a,b)=>fn(a).localeCompare(fn(b))).map(c=>`<option value="${c.id}">${esc(fn(c))}${c.company?' · '+esc(c.company):''}</option>`).join('');
   const sel=(r,attrs)=>`<select class="select tm-role" ${attrs}>${DROLE.map(([k,n])=>`<option value="${k}" ${r===k?'selected':''}>${t(n)}</option>`).join('')}</select>`;
@@ -2503,13 +2511,17 @@ A.vcard=el=>{const c=person(el.dataset.id);if(!c)return;
   if(c.company)lines.push(`ORG:${e(c.company)}`);if(c.role)lines.push(`TITLE:${e(c.role)}`);if(c.email)lines.push(`EMAIL;TYPE=INTERNET:${e(c.email)}`);if(c.phone)lines.push(`TEL;TYPE=CELL:${e(c.phone)}`);
   const u=safeUrl(c.linkedin);if(u)lines.push(`URL:${u}`);if(isoDay(c.birthday))lines.push(`BDAY:${c.birthday}`);if(c.city)lines.push(`ADR;TYPE=WORK:;;;${e(c.city)};;;`);
   lines.push('END:VCARD');download((fn(c)||'contact').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()+'.vcf',lines.join('\r\n')+'\r\n','text/vcard')};
-A.backup=()=>download('mnemo-backup-'+todayISO()+'.json',JSON.stringify({app:'mnemo',version:2,exportedAt:new Date().toISOString(),clients:S.clients,deals:S.deals,li:S.li}),'application/json');
+// Settings that matter go with the backup (templates, saved lists, currency, rates, language) — never the access code, API key or sync keys.
+const CFG_SAFE=['tpls','lists','rates','cur','lang'];
+A.backup=()=>download('mnemo-backup-'+todayISO()+'.json',JSON.stringify({app:'mnemo',version:2,exportedAt:new Date().toISOString(),clients:S.clients,deals:S.deals,li:S.li,cfg:Object.fromEntries(CFG_SAFE.filter(k=>S.cfg[k]!==undefined).map(k=>[k,S.cfg[k]]))}),'application/json');
 async function restore(file){
   if(!file)return;let d;try{d=JSON.parse(await file.text())}catch(e){d=null}
   const cl=Array.isArray(d)?d:d?.clients;
   if(!Array.isArray(cl)||!cl.every(c=>c&&typeof c==='object'&&('name'in c||'firstname'in c))){toast(t('This is not a Mnemo backup.'));return}
   if(!confirm(t('Replace everything on this device with the backup ({n} people)?',{n:cl.length})))return;
-  S.clients=cl.map(c=>({...c,ints:c.ints||[],tasks:c.tasks||[]}));S.deals=Array.isArray(d.deals)?d.deals:[];S.li=Array.isArray(d.li)?d.li:[];S.sel=null;save();closeSheet();go('today');toast(t('Backup restored'));
+  S.clients=cl.map(c=>({...c,ints:c.ints||[],tasks:c.tasks||[]}));S.deals=Array.isArray(d.deals)?d.deals:[];S.li=Array.isArray(d.li)?d.li:[];S.sel=null;
+  if(d.cfg&&typeof d.cfg==='object'){for(const k of CFG_SAFE)if(d.cfg[k]!==undefined)S.cfg[k]=d.cfg[k];saveCfg()}
+  save();closeSheet();go('today');toast(t('Backup restored'));
 }
 A['csv-export']=(el,list=S.clients)=>{const cols=['firstname','name','role','company','email','phone','linkedin','project','target','followon','location','context'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';download('mnemo-people-'+todayISO()+'.csv','﻿'+[cols.join(','),...list.map(c=>cols.map(k=>q(c[k])).join(','))].join('\r\n'),'text/csv')};
 async function importContacts(file){
