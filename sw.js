@@ -1,6 +1,6 @@
 // Mnemo offline support: the app shell is served from the network when possible,
 // from the cache when offline. AI, transcription and sync always go to the network.
-const CACHE = 'mnemo-shell-v3';
+const CACHE = 'mnemo-shell-v4';
 const SHELL = ['./', 'index.html', 'world.js', 'icon.svg', 'manifest.webmanifest'];
 const LIBS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
@@ -21,4 +21,13 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
+});
+// Morning reminder: tapping the notification opens (or focuses) Mnemo on Today.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const w = l.find(c => 'focus' in c);
+    if (w) { w.navigate && w.navigate('./#today'); return w.focus(); }
+    return self.clients.openWindow('./#today');
+  }));
 });
