@@ -2027,8 +2027,11 @@ async function transcribe(blob){
   const res=await fetch(API+'/.netlify/functions/whisper',{method:'POST',headers:{'Content-Type':'application/json',...(S.cfg.code?{'X-Mnemo-Code':S.cfg.code}:{})},body:JSON.stringify({audioBase64,mimeType:blob.type.split(';')[0]||'audio/webm',language:S.cfg.lang})});
   const d=await res.json().catch(()=>null);
   if(!res.ok||!d||d.error)throw Object.assign(new Error(d?.error?.message||'HTTP '+res.status),{code:d?.error?.code});
-  return d.text||'';
+  return whisperClean(d.text||'');
 }
+// Whisper sometimes "hears" subtitle credits or sign-offs in silence or noise — never keep those.
+const WHISPER_JUNK=[/sous-titr\w* (réalisés )?(par|para) (la communauté d'|l'équipe d')?amara\.org/gi,/subtitles? by the amara\.org community/gi,/amara\.org/gi,/merci d'avoir regardé( cette vidéo)?[ .!]*/gi,/thank(s| you) for watching[ .!]*/gi,/sous-titrage (st'?\s?\d+|société radio-canada)[ .]*/gi,/ترجمة نانسي قنقر/g,/اشتركوا في القناة/g];
+function whisperClean(x){let s=String(x||'');for(const r of WHISPER_JUNK)s=s.replace(r,' ');return s.replace(/\s{2,}/g,' ').trim()}
 // ── Voice notes without a connection: kept on the device (IndexedDB) and transcribed as soon as the network is back
 const netDown=e=>!navigator.onLine||e?.name==='TypeError'||/Failed to fetch|NetworkError|Load failed/i.test(String(e?.message||''));
 const VQ={db:null,busy:false};
