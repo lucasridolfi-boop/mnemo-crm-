@@ -2336,7 +2336,9 @@ function srchDraw(){const out=$('#srch-out');if(!out)return;const q=SRCH.q.trim(
 A['srch-go']=el=>{closeSheet();go('people',el.dataset.id)};
 // AI answer with numbered sources; [n] in the answer becomes a link to that memory's person.
 A['srch-ask']=async()=>{const q=SRCH.q.trim(),box=$('#srch-ans');if(!q||!box)return;box.innerHTML='<div class="card answer"><div class="spin"></div></div>';
-  const r=searchAll(q,{per:SRCH.per}),words=localSearch(q,S.clients),src=[...new Map([...r.memory,...words].map(o=>[o.c.id+'|'+o.e.id,o])).values()].slice(0,24);
+  const r=searchAll(q,{per:SRCH.per}),words=localSearch(q,S.clients),recent=S.clients.flatMap(c=>events(c).filter(e=>(e.text||e.sum||'').length>20).slice(0,2).map(e=>({c,e}))).sort((a,b)=>Date.parse(b.e.date)-Date.parse(a.e.date)),
+    // the question may not share words with the notes (another language, synonyms): fill with the latest memories so the AI can still answer
+    src=[...new Map([...r.memory,...words,...(r.memory.length+words.length<8?recent:[])].map(o=>[o.c.id+'|'+o.e.id,o])).values()].slice(0,24);
   const ppl=S.clients.slice(0,400).map(c=>`${fn(c)} | ${[c.role,c.company,c.city].filter(Boolean).join(' | ')} | last contact ${String(lastTouch(c)||'never').slice(0,10)}`).join('\n');
   const deals=S.deals.map(d=>`${d.title} | ${d.stage} | ${money(d.value,dcur(d))} | ${person(d.contactId)?fn(person(d.contactId)):''}`).join('\n');
   try{const a=await ai(`You are Mnemo, the memory of a dealmaker. Answer the question from the data only, briefly, naming people and dates. After each fact taken from a numbered memory, cite it like [3]. If the data does not say, say so. Plain text, no markdown. Answer in ${aiLang()}.\n\nQuestion: ${q}\n\nMEMORIES\n${src.map((o,i)=>`[${i+1}] ${String(o.e.date).slice(0,10)} · ${fn(o.c)} · ${o.e.title}\n${(o.e.text||o.e.sum||'').slice(0,1500)}`).join('\n\n')||'-'}\n\nPEOPLE\n${ppl.slice(0,15000)}\n\nDEALS\n${deals.slice(0,6000)}`,{max:700});
