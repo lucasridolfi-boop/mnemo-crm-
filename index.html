@@ -516,10 +516,11 @@ const ring=(v,size=30,label=false)=>{const r=size/2-2.5,c=2*Math.PI*r;return`<sp
 // A person's memories, newest first. Memoised per data version (DV, bumped on every save and render) and frozen,
 // so the many screens that read them do not rebuild and re-sort them each time.
 const EVM=new WeakMap;
-const events=c=>{const m=EVM.get(c);if(m&&m.v===DV)return m.l;const l=Object.freeze([
+const evSig=c=>{const a=c.ints||[],l=a[a.length-1];return a.length+'|'+(l?l.id+'|'+l.date+'|'+(l.tr||'').length+'|'+(l.sum||'').length:'')+'|'+(c.meetings||[]).length};
+const events=c=>{const m=EVM.get(c),sg=evSig(c);if(m&&m.v===DV&&m.sg===sg)return m.l;const l=Object.freeze([
   ...(c.ints||[]).map(i=>({id:i.id,kind:KIND_ALIAS[i.src]||(KINDS[i.src]?i.src:'note'),title:i.title||'',date:i.date,text:i.tr||'',sum:i.sum||'',dur:i.dur||'',src:'ints',pending:!!i.pending,_t:Date.parse(i.date)})),
   ...(c.meetings||[]).map(m=>({id:m.id,kind:m.type==='call'?'call':'meeting',title:m.title||'',date:m.date,text:[m.notes,m.transcript].filter(Boolean).join('\n\n'),sum:m.location||'',dur:m.duration?m.duration+' min':'',src:'meetings',_t:Date.parse(m.date)}))
-].filter(e=>e.date).sort((a,b)=>(b._t||0)-(a._t||0)));EVM.set(c,{v:DV,l});return l};
+].filter(e=>e.date).sort((a,b)=>(b._t||0)-(a._t||0)));EVM.set(c,{v:DV,sg,l});return l};
 // A planned meeting is not a conversation yet: only past events count as contact.
 const isPast=e=>Date.parse(e.date)<=Date.now()+6e4;
 const pastEvents=c=>events(c).filter(isPast);
@@ -533,7 +534,7 @@ function strengthParts(c){
 }
 // Memoised per data version (bumped on every save and every render), so a screen never recomputes a score twice.
 var DV=0;const STRM=new WeakMap;
-function strength(c){const m=STRM.get(c);if(m&&m.v===DV)return m.s;const p=strengthParts(c),s=Math.round(Math.min(100,p.recency+p.freq+p.deal+p.depth));STRM.set(c,{v:DV,s});return s}
+function strength(c){const sg=evSig(c)+'|'+c.cadence+'|'+(c.tasks||[]).length,m=STRM.get(c);if(m&&m.v===DV&&m.sg===sg)return m.s;const p=strengthParts(c),s=Math.round(Math.min(100,p.recency+p.freq+p.deal+p.depth));STRM.set(c,{v:DV,sg,s});return s}
 const circleOf=s=>s>=60?1:s>=30?2:3;
 const CIRCLES=['','Inner circle','Active circle','Outer circle'];
 const allTasks=()=>S.clients.flatMap(c=>(c.tasks||[]).map(x=>({c,x})));
@@ -3070,10 +3071,11 @@ A['set-lang']=el=>{S.cfg.lang=el.dataset.k;saveCfg();render();A.settings()};
 A['set-cur']=el=>{const old=S.cfg.cur||'USD';let n=0;for(const d of S.deals)if(!d.cur){d.cur=old;n++}if(n)save();S.cfg.cur=el.dataset.k;saveCfg();render();A.settings()};
 
 // ═══ Events ══════════════════════════════════════════════════════════════
+document.addEventListener('change',()=>{DV++},true);document.addEventListener('input',()=>{DV++},true);
 document.addEventListener('click',e=>{
   if(e.target.id==='scrim'){closeSheet();return}
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
-  const f=A[el.dataset.a];if(f){if(el.tagName==='BUTTON'||el.tagName==='A')e.preventDefault();f(el,e)}
+  const f=A[el.dataset.a];if(f){DV++;if(el.tagName==='BUTTON'||el.tagName==='A')e.preventDefault();f(el,e)}
 });
 document.addEventListener('input',e=>{const f=I[e.target.dataset.i];if(f)f(e.target)});
 document.addEventListener('keydown',e=>{
