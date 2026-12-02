@@ -513,10 +513,13 @@ const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="no
 const ring=(v,size=30,label=false)=>{const r=size/2-2.5,c=2*Math.PI*r;return`<span class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="2.5"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-v/100)}"/></svg>${label?`<b style="font-size:${size>50?17:11}px">${v}</b>`:''}</span>`};
 
 // ─── Relationship model ───
-const events=c=>[
-  ...(c.ints||[]).map(i=>({id:i.id,kind:KIND_ALIAS[i.src]||(KINDS[i.src]?i.src:'note'),title:i.title||'',date:i.date,text:i.tr||'',sum:i.sum||'',dur:i.dur||'',src:'ints',pending:!!i.pending})),
-  ...(c.meetings||[]).map(m=>({id:m.id,kind:m.type==='call'?'call':'meeting',title:m.title||'',date:m.date,text:[m.notes,m.transcript].filter(Boolean).join('\n\n'),sum:m.location||'',dur:m.duration?m.duration+' min':'',src:'meetings'}))
-].filter(e=>e.date).sort((a,b)=>new Date(b.date)-new Date(a.date));
+// A person's memories, newest first. Memoised per data version (DV, bumped on every save and render) and frozen,
+// so the many screens that read them do not rebuild and re-sort them each time.
+const EVM=new WeakMap;
+const events=c=>{const m=EVM.get(c);if(m&&m.v===DV)return m.l;const l=Object.freeze([
+  ...(c.ints||[]).map(i=>({id:i.id,kind:KIND_ALIAS[i.src]||(KINDS[i.src]?i.src:'note'),title:i.title||'',date:i.date,text:i.tr||'',sum:i.sum||'',dur:i.dur||'',src:'ints',pending:!!i.pending,_t:Date.parse(i.date)})),
+  ...(c.meetings||[]).map(m=>({id:m.id,kind:m.type==='call'?'call':'meeting',title:m.title||'',date:m.date,text:[m.notes,m.transcript].filter(Boolean).join('\n\n'),sum:m.location||'',dur:m.duration?m.duration+' min':'',src:'meetings',_t:Date.parse(m.date)}))
+].filter(e=>e.date).sort((a,b)=>(b._t||0)-(a._t||0)));EVM.set(c,{v:DV,l});return l};
 // A planned meeting is not a conversation yet: only past events count as contact.
 const isPast=e=>Date.parse(e.date)<=Date.now()+6e4;
 const pastEvents=c=>events(c).filter(isPast);
@@ -528,7 +531,9 @@ function strengthParts(c){
     deal:S.deals.some(x=>String(x.contactId)===String(c.id)&&!['won','lost'].includes(x.stage))?8:0,
     depth:Math.min(7,(c.tasks||[]).filter(x=>!x.done).length*2+(c.project?2:0)+(c.followon?1:0))};
 }
-function strength(c){const p=strengthParts(c);return Math.round(Math.min(100,p.recency+p.freq+p.deal+p.depth))}
+// Memoised per data version (bumped on every save and every render), so a screen never recomputes a score twice.
+var DV=0;const STRM=new WeakMap;
+function strength(c){const m=STRM.get(c);if(m&&m.v===DV)return m.s;const p=strengthParts(c),s=Math.round(Math.min(100,p.recency+p.freq+p.deal+p.depth));STRM.set(c,{v:DV,s});return s}
 const circleOf=s=>s>=60?1:s>=30?2:3;
 const CIRCLES=['','Inner circle','Active circle','Outer circle'];
 const allTasks=()=>S.clients.flatMap(c=>(c.tasks||[]).map(x=>({c,x})));
@@ -643,7 +648,7 @@ function dossier(c,limit=6000){
 // ─── Sample data (first run only) ───
 function sampleData(){
   const ago=(d,h=10)=>{const x=new Date(Date.now()-d*864e5);x.setHours(h,0,0,0);return x.toISOString().slice(0,16)};
-  const due=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
+  const due=d=>{const x=new Date(Date.now()+d*864e5);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
   let n=1000;const id=()=>++n;
   const P=(firstname,name,role,company,x={})=>({id:id(),sample:true,firstname,name,role,company,status:'active',category:'',tags:[],ints:[],tasks:[],email:(firstname[0]+'.'+name.split(' ').pop()).toLowerCase().replace(/[^a-z.]/g,'')+'@'+normCo(company).replace(/ /g,'')+'.com',...x});
   const I=(title,d,src,tr,sum,dur)=>({id:id(),title,date:ago(d),src,tr,sum,dur:dur||''});
@@ -784,7 +789,7 @@ function route(){stopSpeak();
   if(S.view==='people')S.sel=id&&person(id)?person(id).id:null;
   render(true);
 }
-function render(fresh){
+function render(fresh){DV++;
   const keep=fresh?null:[...document.querySelectorAll('.pdetail,.plist-scroll')].map(e=>e.scrollTop),top=$('#view').scrollTop;
   nav();
   if(S.view!=='network')netStop();
@@ -927,8 +932,14 @@ const weekNote=()=>{try{const v=JSON.parse(localStorage.getItem(WK)||'null');ret
 const goalCfg=()=>S.cfg.goal&&+S.cfg.goal.n>0?{n:Math.min(50,Math.max(1,+S.cfg.goal.n)),scope:S.cfg.goal.scope||'1'}:null;
 const weekStart=(off=0)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7*off);return d};
 const inScope=(c,scope)=>scope==='all'||circleOf(strength(c))<=+scope;
-function goalWeek(off,g){const a=+weekStart(off),b=off?+weekStart(off-1):Date.now()+6e4;const seen=new Set;
-  for(const c of S.clients){if(!inScope(c,g.scope))continue;if(pastEvents(c).some(e=>{const x=Date.parse(e.date);return x>=a&&x<b}))seen.add(c.id)}return seen.size}
+// People reached per calendar week, for the last 60 weeks, in one pass over the memories (cached per data version).
+let GWC={k:'',c:null};
+function goalCounts(g){const k=DV+'|'+g.scope+'|'+todayISO();if(GWC.k===k)return GWC.c;const N=60,st=Array.from({length:N+1},(_,o)=>+weekStart(o)),now=Date.now()+6e4,cnt=new Array(N+1).fill(0);
+  for(const c of S.clients){if(!inScope(c,g.scope))continue;const hit=new Set;
+    for(const x of[...(c.ints||[]).map(i=>i.date),...(c.meetings||[]).map(m=>m.date)]){const ts=Date.parse(x);if(!(ts<=now)||ts<st[N])continue;for(let o=0;o<=N;o++)if(ts>=st[o]){hit.add(o);break}}
+    for(const o of hit)cnt[o]++}
+  GWC={k,c:cnt};return cnt}
+function goalWeek(off,g){return goalCounts(g)[off]||0}
 function goalState(){const g=goalCfg();if(!g)return null;const done=goalWeek(0,g);let streak=0;for(let i=1;i<=52&&goalWeek(i,g)>=g.n;i++)streak++;if(done>=g.n)streak++;
   const a=+weekStart(0),next=S.clients.filter(c=>inScope(c,g.scope)&&!pastEvents(c).some(e=>Date.parse(e.date)>=a)).map(c=>({c,d:daysSince(lastTouch(c))??9999})).sort((x,y)=>y.d-x.d).slice(0,3);
   return{g,done,streak,next,left:Math.max(0,g.n-done),daysLeft:7-((new Date().getDay()+6)%7)}}
@@ -960,7 +971,7 @@ function weekCard(){
 }
 A['week-ai']=async()=>{
   const box=$('#wk-ai');if(box)box.innerHTML='<div class="spin"></div>';
-  const w=weekStats(),cool=cooling(),soon=allTasks().filter(o=>!o.x.done&&o.x.due&&o.x.due<=new Date(Date.now()+7*864e5).toISOString().slice(0,10));
+  const w=weekStats(),cool=cooling(),soon=allTasks().filter(o=>!o.x.done&&o.x.due&&o.x.due<=(x=>new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10))(new Date(Date.now()+7*864e5)));
   const lines=[`Today: ${todayISO()}`,'Conversations in the last 7 days:',...w.conv.slice(0,60).map(o=>`- ${isoDay(o.e.date)} ${fn(o.c)}${o.c.company?' ('+o.c.company+')':''} · ${o.e.kind}: ${o.e.title}${o.e.sum?' — '+o.e.sum.slice(0,200):o.e.text?' — '+o.e.text.slice(0,200):''}`),
     'Follow-ups completed:',...w.done.map(o=>`- ${o.x.title} (${fn(o.c)})`),'Deals that changed stage:',...w.moved.map(d=>`- ${d.title}: now ${d.stage}, ${money(dv(d))}`),
     'Open follow-ups due in the next 7 days:',...soon.slice(0,20).map(o=>`- ${o.x.due} ${owed(o.x)?fn(o.c)+' owes me: ':''}${o.x.title} (${fn(o.c)})`),'Close relationships going quiet:',...cool.map(o=>`- ${fn(o.c)}: last spoke ${o.d} days ago`),
@@ -977,7 +988,7 @@ V.today=()=>{
   const reco=[...due.slice(0,8),...quiet].slice(0,Math.max(5,Math.min(8,due.length)));
   const bdays=S.clients.map(c=>({c,d:nextBirthday(c)})).filter(o=>o.d!==null&&o.d<=14).sort((a,b)=>a.d-b.d);
   const meets=upcoming(14);
-  const recent=S.clients.flatMap(c=>pastEvents(c).map(e=>({c,e}))).sort((a,b)=>new Date(b.e.date)-new Date(a.e.date)).slice(0,6);
+  const recent=S.clients.flatMap(c=>pastEvents(c).slice(0,6).map(e=>({c,e}))).sort((a,b)=>(b.e._t||0)-(a.e._t||0)).slice(0,6);
   const st=S.clients.map(strength),month=S.clients.flatMap(events).filter(e=>daysSince(e.date)<=30).length;
   const pipe=S.deals.filter(d=>!['won','lost'].includes(d.stage)).reduce((s,d)=>s+dv(d),0);
   return`<div class="page enter">
@@ -1416,7 +1427,7 @@ function around(c){
 }
 // ─── Who knows whom: links you declare, introductions, and people named in your notes ───
 // Stored on each person as links:[{id,why,via}] and unlinks:[id]; read both ways.
-let LKM=null;
+let LKM=null;const LKC=new WeakMap;
 const wordsOf=s=>' '+String(s||'').replace(/[^\p{L}\p{N}]+/gu,' ')+' ';
 function linkMap(){
   if(LKM)return LKM;
@@ -1432,16 +1443,23 @@ function linkMap(){
   const full=new Map,firsts=new Map,multi=[],push=(m,k,v)=>{const a=m.get(k);if(a)a.push(v);else m.set(k,[v])};
   for(const c of S.clients){const f=norm(fn(c)).replace(/[^\p{L}\p{N}]+/gu,' ').trim();if(f.includes(' '))push(full,f.split(' ')[0],[' '+f+' ',c]);const g=first(c);if(g.length>=3)firsts.set(g,firsts.has(g)?null:c)}
   for(const[g,o]of firsts)if(o&&g.includes(' '))multi.push([' '+g.replace(/[^\p{L}\p{N}]+/gu,' ')+' ',o]);
+  const nk=h53(S.clients.map(c=>c.id+':'+fn(c)).join('|'));
   for(const c of S.clients){
     const k=String(c.id);
     for(const l of c.links||[])add(k,String(l.id),l.via==='voice'?'notes':'manual',l.why);
+    // mentions in the notes are cached per person until their notes or anyone's name change (big books stay fast)
+    const sig=nk+'|'+(c.ints||[]).map(i=>i.id+':'+(i.title||'').length+':'+(i.tr||'').length+':'+(i.sum||'').length).join(',')+'|'+(c.meetings||[]).length,hit=LKC.get(c);
+    if(hit&&hit.sig===sig){if(c.introBy)add(k,String(c.introBy),'intro');for(const id of hit.ids)add(k,id,'notes');continue}
     if(c.introBy)add(k,String(c.introBy),'intro');
-    const raw=events(c).map(e=>e.title+'\n'+e.text+'\n'+e.sum).join('\n');if(!raw.trim())continue;
-    const lo=' '+norm(raw).replace(/[^\p{L}\p{N}]+/gu,' ')+' ',w=wordsOf(raw);
-    for(const tk of new Set(lo.trim().split(' ')))for(const[f,o]of full.get(tk)||[])if(o!==c&&lo.includes(f))add(k,String(o.id),'notes');
-    // A first name alone counts only mid-sentence: “Will stay two years” is not about Will.
-    for(const mm of raw.matchAll(/[\p{L}\p{N}]+/gu)){const o=firsts.get(mm[0]);if(!o||o===c||mm.index===0||/[.!?…:;\n][\s"“«'(]*$/.test(raw.slice(Math.max(0,mm.index-4),mm.index)))continue;add(k,String(o.id),'notes')}
-    for(const[g,o]of multi)if(o!==c&&w.includes(g))add(k,String(o.id),'notes');
+    const ids=new Set,raw=events(c).map(e=>e.title+'\n'+e.text+'\n'+e.sum).join('\n');
+    if(raw.trim()){
+      const lo=' '+norm(raw).replace(/[^\p{L}\p{N}]+/gu,' ')+' ',w=wordsOf(raw);
+      for(const tk of new Set(lo.trim().split(' ')))for(const[f,o]of full.get(tk)||[])if(o!==c&&lo.includes(f))ids.add(String(o.id));
+      // A first name alone counts only mid-sentence: “Will stay two years” is not about Will.
+      for(const mm of raw.matchAll(/[\p{L}\p{N}]+/gu)){const o=firsts.get(mm[0]);if(!o||o===c||mm.index===0||/[.!?…:;\n][\s"“«'(]*$/.test(raw.slice(Math.max(0,mm.index-4),mm.index)))continue;ids.add(String(o.id))}
+      for(const[g,o]of multi)if(o!==c&&w.includes(g))ids.add(String(o.id));
+    }
+    LKC.set(c,{sig,ids:[...ids]});for(const id of ids)add(k,id,'notes');
   }
   return LKM=m;
 }
@@ -2802,7 +2820,7 @@ function liMaps(){
 }
 const liOf=c=>{const m=liMaps();return(c.email&&m.e.get(c.email.toLowerCase()))||(c.linkedin&&m.u.get(normUrl(c.linkedin)))||(digits(c.phone).length>=7&&m.ph.get(digits(c.phone)))||m.n.get(norm(fn(c)))||null};
 const liInCrm=x=>liMaps().crm.has(x);
-const _save=save;save=function(){seqSweep();LIM=null;LKM=null;_save();syncSoon()};
+const _save=save;save=function(){DV++;seqSweep();LIM=null;LKM=null;_save();syncSoon()};
 function parseCSV(text){
   text=text.replace(/^﻿/,'');
   const head=text.split(/\r?\n/).find(l=>l.includes(',')||l.includes(';'))||'',delim=(head.match(/;/g)||[]).length>(head.match(/,/g)||[]).length?';':',';
