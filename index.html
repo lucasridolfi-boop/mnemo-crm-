@@ -1856,8 +1856,21 @@ const QSTOP=new Set('what whats who whom which when where why how does did the a
 const qWords=q=>[...new Set(norm(q).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2&&!QSTOP.has(w)))];
 // a query word matches a whole word of the text, or its beginning when it has 5 letters or more (falcon → falcons)
 const qHit=(toks,w)=>toks.some(x=>x===w||(w.length>=5&&x.startsWith(w)));
+// ── Word index of all memories (token → memory numbers), rebuilt only when data is saved or the number of memories changes,
+// so ⌘K and search stay instant on a big book.
+var SV=0;let MIX={k:'',docs:[],post:new Map,keys:[]};
+function memIndex(){let n=0;for(const c of S.clients)n+=(c.ints?c.ints.length:0)+(c.meetings?c.meetings.length:0);const k=SV+'|'+S.clients.length+'|'+n;if(MIX.k===k)return MIX;
+  const docs=[],post=new Map;for(const c of S.clients)for(const e of events(c)){const i=docs.length;docs.push({c,e});for(const w of new Set(norm(e.title+' '+e.text+' '+e.sum).split(/[^\p{L}\p{N}]+/u))){if(w.length<2)continue;const a=post.get(w);if(a)a.push(i);else post.set(w,[i])}}
+  return MIX={k,docs,post,keys:[...post.keys()]}}
+// rebuilt in the background when the device is idle, so the first search after a change is instant too
+let MIXT=null;const memIndexSoon=()=>{clearTimeout(MIXT);MIXT=setTimeout(()=>(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>memIndex(),{timeout:4000}),2500)};
+// memories containing a word: the word itself, or any word starting with it once it has `pre` letters
+function docsFor(w,pre=5){const M=memIndex(),out=new Set(M.post.get(w)||[]);if(w.length>=pre)for(const k of M.keys)if(k.length>w.length&&k.startsWith(w))for(const i of M.post.get(k))out.add(i);return out}
 function localSearch(q,list){
   const words=qWords(q),docs=[];if(!words.length)return[];
+  if(list===S.clients){const M=memIndex(),N=M.docs.length||1,score=new Map;
+    for(const w of words){const d=docsFor(w);if(!d.size)continue;const wt=Math.log(1+N/d.size);for(const i of d)score.set(i,(score.get(i)||0)+wt)}
+    return[...score].map(([i,s])=>({c:M.docs[i].c,e:M.docs[i].e,score:s})).sort((a,b)=>b.score-a.score||(b.e._t||0)-(a.e._t||0))}
   for(const c of list)for(const e of events(c))docs.push({c,e,toks:norm(e.title+' '+e.text+' '+e.sum).split(/[^\p{L}\p{N}]+/u)});
   const df=Object.fromEntries(words.map(w=>[w,docs.filter(d=>qHit(d.toks,w)).length])),N=docs.length||1,out=[];
   for(const d of docs){const score=words.reduce((s,w)=>s+(qHit(d.toks,w)?Math.log(1+N/df[w]):0),0);if(score)out.push({c:d.c,e:d.e,score})}
@@ -2360,9 +2373,9 @@ function searchAll(q,o={}){const words=norm(q).split(/[^\p{L}\p{N}@.]+/u).filter
   const r={people:[],memory:[],deals:[],tasks:[],links:[]};
   for(const c of S.clients){
     if(hit([fn(c),c.company,c.role,c.project,c.group,c.city,c.location,c.email,c.context,(c.tags||[]).join(' '),invArr(invOf(c),'sectors').join(' ')].join(' '))&&inP(lastTouch(c)||c.createdAt||new Date().toISOString()))r.people.push({c});
-    for(const e of events(c))if(inP(e.date)&&hit(e.title+' '+e.text+' '+e.sum))r.memory.push({c,e});
     for(const x of c.tasks||[])if(inP(x.due||x.doneAt||new Date().toISOString())&&hit(x.title))r.tasks.push({c,x});
     for(const f of c.files||[])if(hit((f.label||'')+' '+f.url))r.links.push({c,f})}
+  {const ws=[...new Set(norm(q).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1))];if(ws.length){let set=null;for(const w of ws){const d=docsFor(w,2);set=set?new Set([...set].filter(i=>d.has(i))):d;if(!set.size)break}const M=memIndex();for(const i of set||[]){const o=M.docs[i];if(inP(o.e.date))r.memory.push(o)}}}
   for(const d of S.deals){if(inP(d.stageAt||d.createdAt)&&hit([d.title,d.notes,d.group,d.sector,d.geo,ckOf(d).map(x=>x.title).join(' '),person(d.contactId)?fn(person(d.contactId)):''].join(' ')))r.deals.push({d});for(const f of d.files||[])if(hit((f.label||'')+' '+f.url))r.links.push({d,f})}
   r.memory.sort((a,b)=>Date.parse(b.e.date)-Date.parse(a.e.date));r.tasks.sort((a,b)=>(a.x.done-b.x.done)||String(a.x.due||'9').localeCompare(String(b.x.due||'9')));
   r.n=r.people.length+r.memory.length+r.deals.length+r.tasks.length+r.links.length;return r}
@@ -2821,7 +2834,7 @@ function liMaps(){
 }
 const liOf=c=>{const m=liMaps();return(c.email&&m.e.get(c.email.toLowerCase()))||(c.linkedin&&m.u.get(normUrl(c.linkedin)))||(digits(c.phone).length>=7&&m.ph.get(digits(c.phone)))||m.n.get(norm(fn(c)))||null};
 const liInCrm=x=>liMaps().crm.has(x);
-const _save=save;save=function(){DV++;seqSweep();LIM=null;LKM=null;_save();syncSoon()};
+const _save=save;save=function(){DV++;SV++;seqSweep();LIM=null;LKM=null;_save();syncSoon();memIndexSoon()};
 function parseCSV(text){
   text=text.replace(/^﻿/,'');
   const head=text.split(/\r?\n/).find(l=>l.includes(',')||l.includes(';'))||'',delim=(head.match(/;/g)||[]).length>(head.match(/,/g)||[]).length?';':',';
@@ -3435,7 +3448,7 @@ async function syncRun(){
       }
       if(rows.length<500)break;
     }
-    if(changed){if(hasSample()&&S.clients.some(c=>!c.sample)){const ids=new Set(S.clients.filter(c=>c.sample).map(c=>String(c.id)));S.clients=S.clients.filter(c=>!c.sample);S.deals=S.deals.filter(d=>!d.sample&&!ids.has(String(d.contactId)));S.li=S.li.filter(x=>!x.sample)}LIM=null;LKM=null;_save()}
+    if(changed){SV++;DV++;if(hasSample()&&S.clients.some(c=>!c.sample)){const ids=new Set(S.clients.filter(c=>c.sample).map(c=>String(c.id)));S.clients=S.clients.filter(c=>!c.sample);S.deals=S.deals.filter(d=>!d.sample&&!ids.has(String(d.contactId)));S.li=S.li.filter(x=>!x.sample)}LIM=null;LKM=null;_save()}
     const recs=syncRecords(),dirty=Object.keys(SYNC.meta).filter(k=>SYNC.meta[k].d);
     for(let i=0;i<dirty.length;i+=50){
       const rows=dirty.slice(i,i+50).map(k=>{const m=SYNC.meta[k],j=k.indexOf(':');return{user_id:SYNC.s.id,kind:k.slice(0,j),id:k.slice(j+1),data:m.x?null:recs.get(k)??null,deleted:!!m.x,updated_ms:m.u}});
@@ -3479,7 +3492,7 @@ function syncBoot(){
 
 // ═══ Boot ════════════════════════════════════════════════════════════════
 load();applyTheme();
-(IDB.mode==='idb'?loadIdb():Promise.resolve()).then(()=>{syncLoad();route();syncBoot();setTimeout(()=>{notifyToday();remindSoon();meetPill()},1500);if(IDB.mode!=='idb')idbGet().then(r=>{if(!r&&(S.clients.length||S.deals.length||S.li.length))idbSave(true)})});
+(IDB.mode==='idb'?loadIdb():Promise.resolve()).then(()=>{syncLoad();route();syncBoot();setTimeout(()=>{notifyToday();remindSoon();meetPill()},1500);memIndexSoon();if(IDB.mode!=='idb')idbGet().then(r=>{if(!r&&(S.clients.length||S.deals.length||S.li.length))idbSave(true)})});
 if(ONB.on)onbRender();
 if(lockCfg()&&!ONB.on)lockShow();
 // ── Shared from another app (phone share sheet) or opened from a home-screen shortcut
