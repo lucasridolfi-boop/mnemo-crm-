@@ -881,7 +881,8 @@ A.debrief=el=>{const c=person(el.dataset.id),ev=c?.ints.find(i=>String(i.id)===e
 A['deb-skip']=el=>{const ev=person(el.dataset.id)?.ints.find(i=>String(i.id)===el.dataset.ev);if(!ev)return;ev.nodeb=true;save();render();toast(t('Hidden'),{label:t('Undo'),run:()=>{delete ev.nodeb;save();render()}})};
 function upcoming(days){const end=Date.now()+days*864e5;return S.clients.flatMap(c=>events(c).filter(e=>!isPast(e)&&Date.parse(e.date)<=end).map(e=>({c,e}))).sort((a,b)=>Date.parse(a.e.date)-Date.parse(b.e.date))}
 function whenLabel(d){const x=new Date(d),n=dayDiff(isoDay(d),todayISO()),tm=x.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});return(n===0?t('Today'):n===1?t('Tomorrow'):x.toLocaleDateString(locale(),{weekday:'short',day:'numeric',month:'short'}))+' · '+tm}
-const briefPrompt=c=>`Brief me before I meet this person. Write exactly 4 short lines, each starting with "• ": who they are to me; what matters to them (preferences, red lines, personal details); where we left off; what I should do next. Only use facts from the file. Write in ${aiLang()}.\n\n${dossier(c)}`;
+const briefPrompt=c=>`Brief me before I meet this person. Write exactly 4 short lines, each starting with "• ": who they are to me; what matters to them (preferences, red lines, personal details); where we left off; what I should do next. Only use facts from the file. Plain text only: no markdown, no bold. Write in ${aiLang()}.\n\n${dossier(c)}`;
+const briefClean=x=>String(x||'').replace(/\*\*|__|^#+\s*/gm,'').trim();
 // ── Prepare my day: every meeting and call of the day, each with its brief, readable in one go
 function dayMeets(off=0){const d=new Date();d.setDate(d.getDate()+off);const day=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   return S.clients.flatMap(c=>events(c).filter(e=>['meeting','call'].includes(e.kind)&&isoDay(e.date)===day&&/T\d\d:\d\d/.test(e.date)).map(e=>({c,e}))).sort((a,b)=>a.e.date.localeCompare(b.e.date))}
@@ -913,7 +914,7 @@ A['day-prep']=async()=>{
   for(const[i,o]of list.entries()){
     const box=$(`#day-${i} .day-b`);if(!box)return; // sheet closed
     if(fresh(o.c)){box.textContent=o.c.brief.text;continue}
-    try{let text=seen.get(o.c.id);if(!text){text=await ai(briefPrompt(o.c),{max:500});o.c.brief={text,at:new Date().toISOString()};seen.set(o.c.id,text);save()}
+    try{let text=seen.get(o.c.id);if(!text){text=briefClean(await ai(briefPrompt(o.c),{max:500}));o.c.brief={text,at:new Date().toISOString()};seen.set(o.c.id,text);save()}
       const b=$(`#day-${i} .day-b`);if(b)b.textContent=text}
     catch(e){const b=$(`#day-${i} .day-b`);if(b)b.innerHTML=`<span class="muted">${needCode(e)?t('Enter your access code in Settings.'):t('AI is not reachable. Check ANTHROPIC_API_KEY on Netlify, or add your own key in Settings.')}</span>`;if(needCode(e))break}
   }
@@ -1518,7 +1519,7 @@ ul{list-style:none}li{padding:4px 0;border-bottom:.5px solid #e5e5ea;break-insid
 </style></head><body>
 <header><div><h1>${esc(fn(c))}</h1><div class="sub">${esc([c.role,c.company].filter(Boolean).join(' · '))}</div></div><div class="score"><b>${s}</b>${esc(t(CIRCLES[circleOf(s)]))}${last?`<br>${esc(t('Last spoke'))} ${esc(fmtDate(last))}`:''}</div></header>
 ${sec('Details',kv.length?`<dl>${kv.map(([k,v])=>`<dt>${esc(t(k))}</dt><dd${k==='Email'||k==='Phone'?' class="ltr"':''}>${esc(v)}</dd>`).join('')}</dl>`:'')}
-${sec('Brief',c.brief?.text?`<div class="brief">${esc(c.brief.text)}</div>`:'')}
+${sec('Brief',c.brief?.text?`<div class="brief">${esc(briefClean(c.brief.text))}</div>`:'')}
 ${sec('Follow-ups',tasks.length?`<ul>${tasks.map(x=>`<li>${x.due?`<span class="d">${esc(fmtDate(x.due))}</span> `:''}${esc(x.title)}</li>`).join('')}</ul>`:'')}
 ${sec('Deals',deals.length?`<ul>${deals.map(d=>`<li><b>${esc(d.title)}</b> · ${esc(stage(d.stage))} · ${esc(money(d.value,dcur(d)))}${d.closeDate?' · '+esc(fmtDate(d.closeDate)):''}</li>`).join('')}</ul>`:'')}
 ${sec('Links',(c.files||[]).length?`<ul>${c.files.map(x=>`<li><b>${esc(x.label||service(x.url))}</b> · ${esc(x.url)}</li>`).join('')}</ul>`:'')}
@@ -1785,7 +1786,7 @@ function personDetail(c){
     <div class="card strength">${ring(s,58,true)}<span class="row-main"><b>${t(CIRCLES[circleOf(s)])}</b><span>${last?t('Last spoke')+' '+rel(last)+' · ':''}${pastEvents(c).length} ${t('conversations')}${+c.cadence?' · '+cadenceName(c.cadence)+', '+dueText(dueIn(c)).toLowerCase():''}${li?.on?' · '+t('Connected on LinkedIn since')+' '+new Date(li.on).getFullYear():''}</span></span><span class="str-acts"><button class="btn ghost sm" data-a="why" data-id="${c.id}">${t('Why this score?')}</button><button class="btn ghost sm map-link" data-a="see-map" data-id="${c.id}">${t('See on the map')}</button></span></div>
     <div class="touch" role="group" aria-label="${t('Log a contact')}">${CHANNELS.map(k=>{const d=lastBy(c,k);return`<button data-a="qlog" data-id="${c.id}" data-k="${k}" title="${t('Log a {k} now',{k:t(KINDS[k]).toLowerCase()})}">${ic(k,20)}<b>${t(KINDS[k])}</b><span>${d?rel(d):t('Never')}</span></button>`}).join('')}</div>
     <section class="section" style="margin-top:36px"><div class="section-h"><h2>${t('Brief')}</h2><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${c.brief?spkBtn('brief',c.id):''}<button class="btn ghost sm" data-a="brief" data-id="${c.id}">${ic('spark',14)}${c.brief?t('Refresh'):t('Brief me')}</button></span></div>
-      <div class="card answer" id="brief" style="margin:0">${c.brief?esc(c.brief.text):`<span class="muted">${c.context?esc(c.context):t('One tap before a meeting: who they are, what matters to them, where you left off.')}</span>`}</div>${(()=>{const cn=coNote(c.company);return cn?`<button class="co-ctx" data-a="company" data-k="${esc(c.company)}">${ic('people',14)}<span dir="auto"><b>${esc(c.company)}</b> · ${esc(cn.note.length>220?cn.note.slice(0,220)+'…':cn.note)}</span></button>`:''})()}</section>
+      <div class="card answer" id="brief" style="margin:0">${c.brief?esc(briefClean(c.brief.text)):`<span class="muted">${c.context?esc(c.context):t('One tap before a meeting: who they are, what matters to them, where you left off.')}</span>`}</div>${(()=>{const cn=coNote(c.company);return cn?`<button class="co-ctx" data-a="company" data-k="${esc(c.company)}">${ic('people',14)}<span dir="auto"><b>${esc(c.company)}</b> · ${esc(cn.note.length>220?cn.note.slice(0,220)+'…':cn.note)}</span></button>`:''})()}</section>
     ${kv.length?`<section class="section" style="margin-top:36px"><div class="section-h"><h2>${t('About')}</h2></div><div class="card kv">${kv.map((x,i)=>`<div class="${kv.length%2&&i===kv.length-1?'full':''}"><small>${t(x[0])}</small><p>${esc(x[1])}</p></div>`).join('')}</div></section>`:''}
     ${invBlock(c)}
     ${(ds=>`<section class="section" style="margin-top:36px"><div class="section-h"><h2>${t('Deals')}</h2><button class="btn ghost sm" data-a="deal-edit" data-pid="${c.id}">${ic('plus',14)}${t('New deal')}</button></div>${ds.length?`<div class="pdeals">${ds.map(d=>{const r=String(d.contactId)!==String(c.id)&&(d.team||[]).find(x=>String(x.id)===String(c.id));return dealCard(d,false).replace('class="card deal"','class="card deal" data-stage-chip').replace('</b>',`</b>${r?`<span class="tm-r">${droleName(r.role)}${person(d.contactId)?' · '+esc(fn(person(d.contactId))):''}</span>`:''}`)}).join('')}</div>`:`<p class="hint">${t('No deal with {name} yet.',{name:esc(first(c))})}</p>`}</section>`)(dealsOfPerson(c))}
@@ -1865,7 +1866,7 @@ A['del-person']=el=>{const c=person(el.dataset.id);if(!c)return;const snap=undoS
 // ─── AI on a person ───
 A.brief=async el=>{
   const c=person(el.dataset.id),box=$('#brief');box.innerHTML='<div class="spin"></div>';
-  try{const text=await ai(briefPrompt(c),{max:500});
+  try{const text=briefClean(await ai(briefPrompt(c),{max:500}));
     c.brief={text,at:new Date().toISOString()};save();render()}
   catch(e){aiFail(e);render()}
 };
