@@ -3467,7 +3467,7 @@ function notifRow(){const r=remCfg(),L=LNOT();
 document.addEventListener('change',async e=>{const el=e.target,k=el.dataset.c;if(k!=='rem-on'&&k!=='rem-time')return;const r=remCfg();
   if(k==='rem-on'){r.on=el.checked;if(r.on){let ok=true;if(LNOT()){try{const x=await LNOT().requestPermissions();ok=x.display==='granted'}catch(_){ok=false}}else if(notifOK()&&Notification.permission!=='granted'){try{ok=(await Notification.requestPermission())==='granted'}catch(_){ok=false}}if(!ok){r.on=false;toast(t('Notifications are blocked in your browser settings.'))}}}
   else r.time=el.value||'08:00';
-  S.cfg.remind=r;saveCfg();if(LNOT())remindSchedule();else{try{localStorage.removeItem('mnemo_notified')}catch(_){}notifyToday()}if($('#scrim').classList.contains('on'))A.settings()});
+  S.cfg.remind=r;saveCfg();if(LNOT())remindSchedule();else{if(k==='rem-on')try{localStorage.removeItem('mnemo_notified')}catch(_){}notifyToday()}if($('#scrim').classList.contains('on'))A.settings()});
 A['rem-test']=()=>{const s=remindSummary();notifyShow(s.n?s.body:t('Nothing urgent today. A good day to reconnect with someone.'),true)};
 async function notifyShow(body,test){const title=t('Your day in Mnemo');
   if(LNOT()){try{await LNOT().schedule({notifications:[{id:9,title,body,schedule:{at:new Date(Date.now()+1500)}}]})}catch(e){}return}
