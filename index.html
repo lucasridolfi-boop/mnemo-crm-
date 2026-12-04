@@ -1110,12 +1110,18 @@ A.pmode=el=>{S.pmode=el.dataset.k==='co'?'co':'';render()};
 // Name variants of the same company ("Meridian Capital" / "Meridian Capital Partners"): suggested, merged in one tap, or marked as different.
 const CO_GENERIC=new Set('partners partner capital ventures venture investments investment invest fund funds bank advisors advisory management asset assets securities company the'.split(' '));
 const coNsKey=(a,b)=>'~ns:'+[a,b].sort().join('|');
-function coVariants(){const by=new Map;for(const o of companies()){if(!o.people.length)continue;const f=o.k.split(' ')[0];if(!by.has(f))by.set(f,[]);by.get(f).push(o)}
-  const out=[],core=k=>k.split(' ').filter(w=>!CO_GENERIC.has(w)).join(' ');
-  for(const l of by.values())for(let i=0;i<l.length&&out.length<40;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j],ta=a.k.split(' '),tb=b.k.split(' '),[s,lg]=ta.length<=tb.length?[ta,tb]:[tb,ta];
-    const prefix=s.every((w,x)=>lg[x]===w)&&s.join('').length>=4,ca=core(a.k),cb=core(b.k);
-    if((prefix||(ca&&ca===cb))&&!S.cos?.[coNsKey(a.k,b.k)])out.push({a,b})}
-  return out}
+let COVM={k:'',v:[]};
+function coVariants(){const key=SV+'|'+S.clients.length+'|'+Object.keys(S.cos||{}).length;if(COVM.k===key)return COVM.v;
+  const list=companies().filter(o=>o.people.length),byK=new Map(list.map(o=>[o.k,o])),byCore=new Map,out=[],seen=new Set;
+  const core=k=>k.split(' ').filter(w=>!CO_GENERIC.has(w)).join(' ');
+  const add=(a,b)=>{const id=coNsKey(a.k,b.k);if(a===b||seen.has(id)||S.cos?.[id])return;seen.add(id);out.push({a,b})};
+  for(const o of list){const tk=o.k.split(' ');
+    // one name is the beginning of the other ("meridian capital" / "meridian capital partners")
+    for(let n=1;n<tk.length&&out.length<40;n++){const pre=tk.slice(0,n).join(' ');if(pre.replace(/ /g,'').length>=4&&byK.has(pre))add(byK.get(pre),o)}
+    const c=core(o.k);if(c){if(!byCore.has(c))byCore.set(c,[]);byCore.get(c).push(o)}}
+  // same name once generic words are removed ("atlas ventures" / "atlas capital")
+  for(const l of byCore.values())if(l.length>1&&l.length<6)for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)add(l[i],l[j]);
+  COVM={k:key,v:out.slice(0,40)};return COVM.v}
 function coMerge(keepName,dropName){const kk=normCo(keepName),dk=normCo(dropName),now=new Date().toISOString();if(!kk||!dk||kk===dk)return;
   for(const c of S.clients)if(normCo(c.company||'')===dk)c.company=keepName;
   for(const x of S.li)if(x.co&&normCo(x.co)===dk)x.co=keepName;
