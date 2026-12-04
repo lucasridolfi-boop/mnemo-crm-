@@ -1114,7 +1114,7 @@ function cfClean(f,v){if(v===null||v===undefined||v==='')return null;
   if(f.type==='date')return isoDay(v)||null;
   const x=String(v).trim().slice(0,200);return x||null}
 A['cf-ai']=async el=>{const c=person(el.dataset.id);if(!c)return;const fs=cfDefs().filter(f=>cfVal(c,f)===null);if(!fs.length)return;el.disabled=true;toast(t('Reading your notes…'));let r=null;
-  try{r=parseJSON(await ai(`From what I know about ${fn(c)}, fill these fields — only with what is stated or clearly implied in my notes, never guessed. Return ONLY JSON, one key per field name, value null when unknown.
+  try{r=parseJSON(await ai(`From what I know about ${fn(c)}, fill these fields about this person — only with what is stated or clearly implied in my notes about them, never guessed. Each field describes the person (e.g. "Family" = their spouse and children, not a company name). If a field's meaning or the answer is unclear, use null. Return ONLY JSON, one key per field name, value null when unknown.
 FIELDS:
 ${fs.map(f=>`- "${f.name}": ${f.type==='list'?'list, pick from: '+cfOpts(f).join(' | '):f.type==='number'?'number in units (5m = 5000000)':f.type==='date'?'date YYYY-MM-DD':'short text, in the language of the notes'}`).join('\n')}
 
