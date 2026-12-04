@@ -1760,7 +1760,7 @@ DOCUMENT (${file.name}):
 ${text.slice(0,40000)}`,{max:900}))}catch(e){docFail();aiFail(e);return}
   if(!r){docFail();toast(t('Nothing found.'));return}
   const cur=String(r.currency||'').toUpperCase(),pick=(v,l)=>l.find(x=>norm(x)===norm(v||''))||'',iso=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'';
-  DOC.id=d.id;DOC.name=file.name;DOC.r={value:+r.value>0?Math.round(+r.value):'',cur:rates()[cur]?cur:'',valuation:String(r.valuation||'').slice(0,120),sector:pick(r.sector,INV_SECT),geo:pick(r.geo,INV_GEO),close:iso(r.close),
+  DOC.id=d.id;DOC.name=file.name;DOC.r={value:+r.value>0?Math.round(+r.value):'',cur:rates()[cur]?cur:'',valuation:String(r.valuation||'').replace(/^\s*(valuation|valorisation|التقييم)\s*[:：-]?\s*/i,'').slice(0,120),sector:pick(r.sector,INV_SECT),geo:pick(r.geo,INV_GEO),close:iso(r.close),
     dates:(Array.isArray(r.dates)?r.dates:[]).filter(x=>x&&x.what&&iso(x.date)).slice(0,6).map(x=>({what:String(x.what).slice(0,80),date:x.date})),steps:(Array.isArray(r.steps)?r.steps:[]).map(x=>String(x).trim()).filter(Boolean).slice(0,6),summary:String(r.summary||'').replace(/\*\*/g,'').trim()};
   docReview()}
 function docReview(){const d=S.deals.find(x=>String(x.id)===String(DOC.id)),r=DOC.r;if(!d||!r)return;
