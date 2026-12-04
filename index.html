@@ -1082,14 +1082,16 @@ ${dossier(c,6000)}`,{max:300,fast:true}))}catch(e){b.disabled=false;aiFail(e);re
 // ── Custom fields (the Attio way, kept light): your own fields on every person — text, number, list or date.
 // Definitions ride in the company-notes map (keys "~f:<id>") so they sync and merge one field at a time; values live on the person (c.cf).
 const CF_TYPES=[['text','Text'],['number','Number'],['list','List'],['date','Date']];
-const cfDefs=()=>Object.entries(S.cos||{}).filter(([k,v])=>k.startsWith('~f:')&&v&&!v.del&&v.f?.name).map(([k,v])=>({id:k.slice(3),...v.f,sample:!!v.sample})).sort((a,b)=>(a.o||0)-(b.o||0)||a.name.localeCompare(b.name));
+let CFM={c:null,k:'',v:[]},CFV=0;
+const cfDefs=()=>{const c=S.cos||{},k=SV+'|'+CFV+'|'+Object.keys(c).length;if(CFM.c===c&&CFM.k===k)return CFM.v;CFM={c,k,v:cfDefs0()};return CFM.v};
+const cfDefs0=()=>Object.entries(S.cos||{}).filter(([k,v])=>k.startsWith('~f:')&&v&&!v.del&&v.f&&typeof v.f==='object'&&typeof v.f.name==='string'&&v.f.name.trim()).map(([k,v])=>({id:k.slice(3),...v.f,type:CF_TYPES.some(x=>x[0]===v.f.type)?v.f.type:'text',opts:Array.isArray(v.f.opts)?v.f.opts.filter(x=>typeof x==='string'||typeof x==='number').map(String):[],o:+v.f.o||0,sample:!!v.sample})).sort((a,b)=>(a.o||0)-(b.o||0)||a.name.localeCompare(b.name));
 const cfDef=id=>cfDefs().find(f=>f.id===id);
-const cfEmpty=v=>v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length);
+const cfEmpty=v=>v===undefined||v===null||v===''||(Array.isArray(v)?!v.length:typeof v==='object');
 const cfVal=(c,f)=>{const v=c?.cf?.[f.id];return cfEmpty(v)?null:v};
-function cfShow(f,v){if(cfEmpty(v))return'';if(f.type==='number'){const n=+v;return isFinite(n)?n.toLocaleString(locale()):String(v)}if(f.type==='date')return isoDay(v)?fmtDate(v):String(v);if(f.type==='list')return(Array.isArray(v)?v:[v]).join(', ');return String(v)}
+function cfShow(f,v){if(cfEmpty(v))return'';if(f.type==='number'){const n=+v;return isFinite(n)?n.toLocaleString(locale()):String(v)}if(f.type==='date')return isoDay(v)?fmtDate(v):String(v);if(f.type==='list')return(Array.isArray(v)?v:[v]).filter(x=>typeof x!=='object').join(', ');return String(v)}
 const cfText=c=>cfDefs().map(f=>{const v=cfVal(c,f);return v===null?'':f.name+': '+cfShow(f,v)}).filter(Boolean).join(' | ');
-function cfPut(id,f,sample){S.cos=S.cos||{};const o={name:'',f,at:new Date().toISOString()};if(sample)o.sample=true;S.cos['~f:'+id]=o}
-const cfKeep=id=>{const o=S.cos?.['~f:'+id];if(o?.sample){delete o.sample;o.at=new Date().toISOString()}};
+function cfPut(id,f,sample){S.cos=S.cos||{};CFV++;const o={name:'',f,at:new Date().toISOString()};if(sample)o.sample=true;S.cos['~f:'+id]=o}
+const cfKeep=id=>{const o=S.cos?.['~f:'+id];if(o?.sample){CFV++;delete o.sample;o.at=new Date().toISOString()}};
 const cfOpts=f=>(f.opts||[]).filter(Boolean);
 // Edit a person's values
 A['cf-edit']=el=>{const c=person(el.dataset.id);if(!c)return;const fs=cfDefs();
@@ -2513,7 +2515,7 @@ function mimeWalk(raw,out,depth){if(depth>10)return;const{h,body}=mimeSplit(raw)
   const b=cte==='base64'?b64Dec(body):cte==='quoted-printable'?qpDec(body):body;
   const fname=hdrWords(hParam(h['content-disposition'],'filename')||hParam(ctf,'name'));
   if(ct==='message/rfc822'){out.msgs.push(emlParse(b,depth+1));return}
-  if(/^attachment/i.test(h['content-disposition']||'')||fname&&!/^text\/(plain|html)$/.test(ct)||!/^text\/(plain|html)$/.test(ct)){if(fname||!ct.startsWith('text/'))out.att.push(fname||ct);if((/\.pdf$/i.test(fname)||ct==='application/pdf')&&b.length<25e6&&out.files)out.files.push(new File([bin2u8(b)],fname||'document.pdf',{type:'application/pdf'}));return}
+  if(/^attachment/i.test(h['content-disposition']||'')||fname&&!/^text\/(plain|html)$/.test(ct)||!/^text\/(plain|html)$/.test(ct)){if((fname||!ct.startsWith('text/'))&&out.att.length<500)out.att.push(fname||ct);if((/\.pdf$/i.test(fname)||ct==='application/pdf')&&b.length<25e6&&out.files&&out.files.length<30)out.files.push(new File([bin2u8(b)],fname||'document.pdf',{type:'application/pdf'}));return}
   const text=csDec(bin2u8(b),hParam(ctf,'charset')||'utf-8');out.texts.push({html:ct==='text/html',text:ct==='text/html'?html2text(text):text})}
 function emlParse(raw,depth=0){const{h}=mimeSplit(raw),out={texts:[],att:[],msgs:[],files:[]};mimeWalk(raw,out,depth);const H=k=>hdrWords(binText(h[k]||'')).trim();
   return{from:H('from'),to:H('to'),cc:H('cc'),date:H('date'),subject:H('subject'),text:out.texts.map(x=>x.text).join('\n\n'),att:out.att,msgs:out.msgs,files:out.files}}
@@ -3291,8 +3293,12 @@ async function importContacts(file){
   const map={firstname:/^(first ?name|prenom|firstname)$/,name:/^(last ?name|nom|name|surname)$/,company:/^(company|societe|entreprise|organisation|organization)$/,role:/^(role|poste|position|title|job ?title|fonction)$/,email:/^(e-?mail|email address|courriel)$/,phone:/^(phone|telephone|tel|mobile)$/,linkedin:/^(linkedin|url)$/,project:/^(project|projet)$/,target:/^(target|objectif)$/,followon:/^(follow-?on|next step)$/,location:/^(location|lieu)$/,context:/^(context|contexte|notes?)$/};
   const head=rows[0].map(norm),ix={};for(const k in map)ix[k]=head.findIndex(h=>map[k].test(h));
   if(ix.name<0&&ix.firstname<0){toast(t('The file needs at least a name column.'));return}
+  // columns named like one of your custom fields fill that field (the export → import round trip keeps them)
+  const cfx=cfDefs().map(f=>({f,i:head.findIndex(h=>h===norm(f.name))})).filter(o=>o.i>=0&&!Object.values(ix).includes(o.i));
   const seen=new Set(S.clients.map(c=>norm(c.email||fn(c))));let n=0;
-  for(const r of rows.slice(1)){const c={id:uid(),status:'prospect',category:'',tags:[],ints:[],tasks:[],createdAt:new Date().toISOString()};for(const k in ix)c[k]=ix[k]>=0?(r[ix[k]]||'').trim():'';const key=norm(c.email||fn(c));if(!key||seen.has(key))continue;seen.add(key);S.clients.push(c);n++}
+  for(const r of rows.slice(1)){const c={id:uid(),status:'prospect',category:'',tags:[],ints:[],tasks:[],createdAt:new Date().toISOString()};for(const k in ix)c[k]=ix[k]>=0?(r[ix[k]]||'').trim():'';const key=norm(c.email||fn(c));if(!key||seen.has(key))continue;
+    for(const{f,i}of cfx){let v=String(r[i]||'').trim();if(!v)continue;if(f.type==='list')v=cfSplit(v);else if(f.type==='number'){v=+v.replace(/[\s,](?=\d{3}\b)/g,'');if(!isFinite(v))continue}else if(f.type==='date'){v=isoDay(v);if(!v)continue}(c.cf=c.cf||{})[f.id]=v;cfKeep(f.id)}
+    seen.add(key);S.clients.push(c);n++}
   save();closeSheet();toast(t('{n} people imported',{n}));go('people');
 }
 
