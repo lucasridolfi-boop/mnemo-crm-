@@ -384,7 +384,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;b
   .pd .chip,.net-ctl .chip,.rc-path .chip{height:34px!important}
   .hint a{display:inline-block;padding:8px 0}
   .btn.sm{height:36px}.chip,.chips .chip{height:34px}.seg button{min-height:34px}.presets button{height:34px}
-  .check{position:relative}.check::after{content:"";position:absolute;inset:-11px}
+  .check{position:relative}.check::after{content:"";position:absolute;inset:-11px}.hit{position:relative}.hit::after{content:"";position:absolute;inset:-5px -2px}
   .rows .icon-btn,.addrow .icon-btn{width:36px!important;height:36px!important}
   .tl-more{display:inline-block;padding:8px 0}
   .touch{gap:6px}.touch button{padding:10px 2px;border-radius:14px}.touch b{font-size:11.5px}.touch span{font-size:10.5px}.presets{padding-inline-start:16px}}
@@ -1171,7 +1171,7 @@ A['cf-del']=el=>{const k='~f:'+el.dataset.k,old=S.cos[k];if(!old)return;const f=
 // Deal fields: shown in the deal sheet, read on save; pipeline filter on list fields; won deals by list field (deal fields, then the contact's)
 const dfVals=d=>dfDefs().map(f=>{const v=cfVal(d,f);return v===null?null:[f.name,cfShow(f,v)]}).filter(Boolean);
 function dfBlock(d){const fs=dfDefs();if(!fs.length)return d.id?`<button class="btn ghost sm" style="align-self:flex-start" data-a="cf-manage" data-did="${d.id}">${ic('plus',14)}${t('Add custom fields')}</button>`:'';
-  return`<h5 style="margin:14px 0 8px">${t('Fields')}${d.id?` <button class="btn ghost sm" style="height:24px;margin-inline-start:4px" data-a="cf-manage" data-did="${d.id}">${t('Manage')}</button>`:''}</h5><div class="grid2 df">${fs.map(f=>cfField(f,d.cf?.[f.id])).join('')}</div>`}
+  return`<h5 style="margin:14px 0 8px">${t('Fields')}${d.id?` <button class="btn ghost sm hit" style="height:24px;margin-inline-start:4px" data-a="cf-manage" data-did="${d.id}">${t('Manage')}</button>`:''}</h5><div class="grid2 df">${fs.map(f=>cfField(f,d.cf?.[f.id])).join('')}</div>`}
 function dfRead(d){const out={...(d.cf||{})};for(const f of dfDefs()){const v=cfRead(f);if(v===undefined)continue;if(cfEmpty(v))delete out[f.id];else{out[f.id]=v;if(!d.sample)cfKeep(f.id)}}return out}
 const dfFilterOn=()=>Object.entries(S.dcf||{}).filter(([id,v])=>v&&cfDef(id)?.on==='deal');
 const dfPass=d=>dfFilterOn().every(([id,v])=>{const x=d.cf?.[id];return(Array.isArray(x)?x:cfEmpty(x)?[]:[x]).some(y=>norm(y)===norm(v))});
@@ -1804,7 +1804,7 @@ async function waFile(f){const c=person($('#wa-pid')?.value);if(!f)return;if(!c)
     save();render();if(r?.summary)toast(ts.length?t('Summary added · {n} follow-ups',{n:ts.length}):t('Summary added'))}catch(e){console.warn(e)}
 }
 document.addEventListener('change',e=>{if(e.target.dataset.c==='wa-file')waFile(e.target.files[0])});
-A['pipe-csv']=()=>{const sep=S.cfg.lang==='fr'?';':',',cell=v=>{v=v==null?'':String(v);return /[",;\n\r]/.test(v)||v.includes(sep)?'"'+v.replace(/"/g,'""')+'"':v};
+A['pipe-csv']=()=>{const sep=S.cfg.lang==='fr'?';':',',cell=v=>{v=csvSafe(v==null?'':String(v));return /[",;\n\r]/.test(v)||v.includes(sep)?'"'+v.replace(/"/g,'""')+'"':v};
   const head=['Title','Person','Company','Project','Stage','Value','Currency','Probability %','Weighted','Expected close','Days in stage','Next step','Created','Notes','Success fee','Billed','Paid','Win / loss reason'].map(h=>t(h)).concat(dfDefs().map(f=>f.name));
   const rows=pipeDeals().map(d=>{const c=person(d.contactId),open=!['won','lost'].includes(d.stage),x=nextTask(c);return[d.title,c?fn(c):d.contactName||'',c?.company||'',dealGroup(d),stageName(d.stage),+d.value||0,dcur(d),dealP(d),Math.round((+d.value||0)*dealP(d)/100),d.closeDate||'',open?inStage(d):'',x?x.title+(x.due?' ('+x.due+')':''):'',isoDay(d.createdAt||''),d.notes||'',feeOf(d)?Math.round(successFee(d)):'',feeOf(d)?feeInv(d).reduce((s,x)=>s+(+x.amt),0):'',feeOf(d)?feeInv(d).filter(x=>x.paid).reduce((s,x)=>s+(+x.amt),0):'',whyText(d),...dfDefs().map(f=>{const v=cfVal(d,f);return v===null?'':f.type==='list'?(Array.isArray(v)?v:[v]).join('; '):v})]});
   download('mnemo-pipeline'+(S.dgrp?'-'+S.dgrp.replace(/[^\p{L}\p{N}]+/gu,'-'):'')+'-'+todayISO()+'.csv','\ufeff'+[head,...rows].map(r=>r.map(cell).join(sep)).join('\r\n'),'text/csv;charset=utf-8');
@@ -3169,6 +3169,7 @@ function mergeBooks(li,ab){
   for(const x of ab){const m=(x.email&&byE.get(x.email.toLowerCase()))||byN.get(norm(x.f+' '+x.l));if(m){if(!m.phone&&x.phone)m.phone=x.phone;if(!m.email&&x.email)m.email=x.email}else out.push(x)}
   return[...li,...out];
 }
+const csvSafe=v=>/^[=@\t\r]|^[+-](?![\d\s(])/.test(v)?"'"+v:v;
 const normUrl=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 function liMaps(){
   if(LIM)return LIM;
@@ -3183,7 +3184,7 @@ const liInCrm=x=>liMaps().crm.has(x);
 const _save=save;save=function(){DV++;SV++;seqSweep();LIM=null;LKM=null;_save();syncSoon();memIndexSoon()};
 function parseCSV(text){
   text=text.replace(/^﻿/,'');
-  const head=text.split(/\r?\n/).find(l=>l.includes(',')||l.includes(';'))||'',delim=(head.match(/;/g)||[]).length>(head.match(/,/g)||[]).length?';':',';
+  const head=text.split(/\r?\n/).find(l=>/[,;\t]/.test(l))||'',cnt=c=>head.split(c).length,delim=[',',';','\t'].reduce((a,c)=>cnt(c)>cnt(a)?c:a);
   const rows=[];let row=[],cur='',q=false;
   for(let i=0;i<text.length;i++){const ch=text[i];
     if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
@@ -3360,15 +3361,17 @@ async function restore(file){
   if(d.cfg&&typeof d.cfg==='object'){for(const k of CFG_SAFE)if(d.cfg[k]!==undefined)S.cfg[k]=d.cfg[k];saveCfg()}
   save();closeSheet();go('today');toast(t('Backup restored'));
 }
-A['csv-export']=(el,list=S.clients)=>{const cols=['firstname','name','role','company','email','phone','linkedin','project','target','followon','location','context'],fs=cfDefs(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';download('mnemo-people-'+todayISO()+'.csv','﻿'+[[...cols,...fs.map(f=>f.name)].map(q).join(','),...list.map(c=>[...cols.map(k=>q(c[k])),...fs.map(f=>{const v=cfVal(c,f);return q(v===null?'':f.type==='list'?(Array.isArray(v)?v:[v]).join('; '):v)})].join(','))].join('\r\n'),'text/csv')};
+A['csv-export']=(el,list=S.clients)=>{const cols=['firstname','name','role','company','email','phone','linkedin','project','target','followon','location','context'],fs=cfDefs(),q=v=>'"'+csvSafe(String(v??'')).replace(/"/g,'""')+'"';download('mnemo-people-'+todayISO()+'.csv','﻿'+[[...cols,...fs.map(f=>f.name)].map(q).join(','),...list.map(c=>[...cols.map(k=>q(c[k])),...fs.map(f=>{const v=cfVal(c,f);return q(v===null?'':f.type==='list'?(Array.isArray(v)?v:[v]).join('; '):v)})].join(','))].join('\r\n'),'text/csv')};
 // ── Import people from a CSV (Folk-style): preview, choose where each column goes, see duplicates before anything is created
 const IMP_T=[['','Ignore'],['firstname','First name'],['name','Last name'],['full','Full name'],['company','Company'],['role','Role'],['email','Email'],['phone','Phone'],['linkedin','LinkedIn'],['city','City'],['group','Group'],['project','Project'],['target','Target'],['followon','Next step'],['location','Where we met'],['context','Notes']];
-const IMP_RX={firstname:/^(first ?name|given name|prenom|firstname)$/,name:/^(last ?name|family name|surname|nom|nom de famille)$/,full:/^(full ?name|display name|nom complet|contact|name)$/,company:/^(company|organization( name)?|organisation|societe|entreprise)$/,role:/^(role|poste|position|title|job ?title|fonction)$/,email:/^(e-?mail( address)?|courriel|adresse e-?mail)$/,phone:/^(phone|telephone|tel|mobile|mobile phone|portable)$/,linkedin:/^(linkedin( url)?|profile url|url)$/,city:/^(city|ville)$/,group:/^(group|groupe|list|liste|tag|tags)$/,project:/^(project|projet)$/,target:/^(target|objectif)$/,followon:/^(follow-?on|next step|prochaine etape)$/,location:/^(location|lieu|where we met)$/,context:/^(context|contexte|notes?|description|remarks?|comments?|commentaires?|remarques?)$/};
+const IMP_RX={firstname:/^(first ?name|given name|prenom|firstname|الاسم الأول)$/,name:/^(last ?name|family name|surname|nom|nom de famille|اسم العائلة|العائلة)$/,full:/^(full ?name|display name|nom complet|contact|name|الاسم|الاسم الكامل)$/,company:/^(company|organization|organisation|societe|entreprise|الشركة|المؤسسة)$/,role:/^(role|poste|position|title|job ?title|fonction|المنصب|الوظيفة|المسمى الوظيفي)$/,email:/^(e-?mail( address)?|courriel|adresse e-?mail|البريد الإلكتروني|البريد|الإيميل)$/,phone:/^(phone|telephone|tel|mobile|mobile phone|portable|الهاتف|الجوال|الموبايل)$/,linkedin:/^(linkedin( url)?|profile url|url|لينكدإن)$/,city:/^(city|ville|المدينة)$/,group:/^(group|groupe|list|liste|tag|tags|المجموعة)$/,project:/^(project|projet)$/,target:/^(target|objectif)$/,followon:/^(follow-?on|next step|prochaine etape)$/,location:/^(location|lieu|where we met)$/,context:/^(context|contexte|notes?|description|remarks?|comments?|commentaires?|remarques?|ملاحظات)$/};
 const IMP={rows:[],head:[],map:[],dup:'skip',group:'',file:''};
-function impGuess(head){const h=head.map(norm),used=new Set,map=h.map(()=>'');
+// "E-mail 1 - Value" (Google), "Business City" (Outlook), "Company Name", "Phone Number" (HubSpot)…
+const impHead=x=>{x=norm(x).normalize('NFC').replace(/[_]+/g,' ').replace(/\s*\d*\s*-\s*(value|valeur)$/,'').replace(/^(business|home|work|primary|personal|other|mobile)\s+(?!phone$)/,'').replace(/^(organi[sz]ation|company)\s+(name|title)$/,(m,a,b)=>b==='name'?'company':'title').replace(/\s+(number|profile|url)$/,m=>m.trim()==='url'?' url':'').replace(/\s+/g,' ').trim();return x};
+function impGuess(head){const h=head.map(impHead),used=new Set,map=h.map(()=>'');
   // Mnemo's own export says "name" for the last name, next to "firstname"
   const hasFirst=h.some(x=>IMP_RX.firstname.test(x));
-  h.forEach((x,i)=>{if(x==='name'&&hasFirst&&!used.has('name')){map[i]='name';used.add('name');return}const cf=cfDefs().find(f=>norm(f.name)===x);if(cf&&!Object.entries(IMP_RX).some(([,r])=>r.test(x))){map[i]='cf:'+cf.id;return}
+  h.forEach((x,i)=>{if(x==='name'&&hasFirst&&!used.has('name')){map[i]='name';used.add('name');return}const cf=cfDefs().find(f=>impHead(f.name)===x);if(cf&&!Object.entries(IMP_RX).some(([,r])=>r.test(x))){map[i]='cf:'+cf.id;return}
     for(const[k,r]of Object.entries(IMP_RX)){if(k==='full'&&x==='name'&&hasFirst)continue;if(k==='name'&&x==='name'&&!hasFirst)continue;if(r.test(x)&&!used.has(k)){map[i]=k;used.add(k);return}}
     if(cf)map[i]='cf:'+cf.id});return map}
 const impCell=(r,i)=>String(r[i]??'').trim();
