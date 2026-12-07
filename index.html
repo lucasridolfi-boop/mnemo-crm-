@@ -563,7 +563,7 @@ function load(){
   useData(read(LS.clients),read(LS.deals),read(LS.li));
 }
 function useData(cl,deals,li){const demo=/[?&]demo\b/.test(location.search);
-  if(Array.isArray(cl)&&(cl.length||!demo)){S.clients=cl;S.deals=Array.isArray(deals)?deals:[];S.li=Array.isArray(li)?li:[];onbMark()}
+  if(Array.isArray(cl)&&(cl.length||!demo)){S.clients=cl;S.deals=dealsSane(deals);S.li=Array.isArray(li)?li:[];onbMark()}
   else if(demo){const d=sampleData();S.clients=d.clients;S.deals=d.deals;S.li=d.li;S.cos={...sampleCos(),...S.cos};save();onbMark()}
   else{S.clients=[];S.deals=[];S.li=Array.isArray(li)?li:[];ONB.on=true}
   S.clients.forEach(c=>{c.ints=c.ints||[];c.tasks=c.tasks||[]});
@@ -823,6 +823,16 @@ function render(fresh){DV++;
 }
 let toastT;
 // ── Undo instead of "Are you sure?": deletions happen at once and can be reversed for a few seconds
+// Deal records from an old sync, a hand-edited backup or another app: wrong types are dropped so every screen renders.
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function dealSane(d){if(!isObj(d))return null;if(typeof d.title!=='string')d.title=d.title==null?'':String(d.title);
+  for(const k of['hist','team','ivs','check'])if(k in d){if(!Array.isArray(d[k]))delete d[k];else d[k]=d[k].filter(isObj)}
+  if(d.hist){d.hist=d.hist.filter(h=>typeof h.s==='string');if(!d.hist.length)delete d.hist}
+  if(d.team)d.team=d.team.filter(x=>x.id!=null);if(d.ivs)d.ivs=d.ivs.filter(x=>x.id!=null);
+  if('notDup' in d){if(Array.isArray(d.notDup))d.notDup=d.notDup.map(String);else delete d.notDup}
+  for(const k of['cf','fee','raise','pc','rv','why','invited'])if(k in d&&!isObj(d[k]))delete d[k];
+  if(d.by!=null&&typeof d.by==='object')delete d.by;return d}
+const dealsSane=l=>(Array.isArray(l)?l:[]).map(dealSane).filter(Boolean);
 const undoSnap=()=>JSON.stringify({c:S.clients,d:S.deals});
 function undoToast(msg,snap,after){toast(msg,{label:t('Undo'),run:()=>{const o=JSON.parse(snap);S.clients=o.c;S.deals=o.d;save();render();if(after)after();toast(t('Restored'))}})}
 function toast(msg,act){const el=$('#toast');el.textContent=msg;el.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{el.classList.remove('on','act');act.run()};el.appendChild(b)}el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on','act'),act?7000:3200)}
@@ -1553,7 +1563,7 @@ A['bulk-csv']=()=>A['csv-export'](null,picked());
 var BULK=window.BULK={q:[],tpl:'',n:0,keep:false};
 A['bulk-msg']=()=>sheet(t('Message {n} people',{n:S.pick.size}),`<p class="hint" style="margin-bottom:10px">${t('Choose a template. Mnemo prepares each message with the person’s name and details; you send them one by one.')}</p><div class="card rows">${tpls().map(x=>`<button class="hov" data-a="bulk-msg-go" data-k="${esc(x.id)}" style="width:100%;text-align:start"><span class="row-main"><b>${esc(x.name)}</b><span>${esc(x.body.slice(0,80))}…</span></span></button>`).join('')}</div>`);
 A['bulk-msg-go']=el=>{BULK.why=BULK.h='';BULK.q=picked().map(c=>c.id);BULK.tpl=el.dataset.k;BULK.n=BULK.q.length;bulkNext()};
-function bulkNext(){const id=BULK.q.shift();if(id===undefined){if(BULK.n)toast(t('All {n} messages done',{n:BULK.n}));BULK.n=0;BULK.why=BULK.h='';return}
+function bulkNext(){let id=BULK.q.shift();while(id!==undefined&&!person(id))id=BULK.q.shift();if(id===undefined){if(BULK.n)toast(t('All {n} messages done',{n:BULK.n}));BULK.n=0;BULK.why=BULK.h='';return}
   A.draft({dataset:{id,tpl:BULK.tpl,why:BULK.why||'',h:BULK.h||''}})}
 A['bulk-skip']=()=>{BULK.keep=true;closeSheet();bulkNext()};
 const bulkAfterSend=()=>{if(BULK.n)setTimeout(bulkNext,250)};
@@ -2019,23 +2029,23 @@ const AGN={d:'',kind:'meeting',pid:'',q:'',ti:'',tm:'10:00'};
 const agnRes=q=>{const n=norm(q);if(!n)return[];return S.clients.filter(c=>norm(fn(c)+' '+(c.company||'')).includes(n)).sort((a,b)=>(lastTouch(b)||'').localeCompare(lastTouch(a)||'')).slice(0,6)};
 const agnResHtml=()=>agnRes(AGN.q).map(c=>`<button class="hov agn-p" data-a="agn-pick" data-id="${c.id}">${av(fn(c))}<span class="row-main"><b dir="auto">${esc(fn(c))}</b><span dir="auto">${esc(c.company||'')}</span></span></button>`).join('')||(AGN.q.trim()?`<p class="hint" style="padding:8px 4px">${t('No one matches.')}</p>`:'');
 function agNewSheet(){const c=person(AGN.pid),mt=AGN.kind==='meeting';
-  sheet(t('Plan on {day}',{day:agDay(AGN.d)}),`<div class="seg" role="group" style="margin-bottom:12px">${[['meeting','Meeting'],['task','Follow-up']].map(([k,l])=>`<button class="${AGN.kind===k?'on':''}" data-a="agn-kind" data-k="${k}" aria-pressed="${AGN.kind===k}">${t(l)}</button>`).join('')}</div>
+  sheet(/^\d{4}-\d\d-\d\d$/.test(AGN.d)?t('Plan on {day}',{day:agDay(AGN.d)}):t('Plan'),`<div class="seg" role="group" style="margin-bottom:12px">${[['meeting','Meeting'],['task','Follow-up']].map(([k,l])=>`<button class="${AGN.kind===k?'on':''}" data-a="agn-kind" data-k="${k}" aria-pressed="${AGN.kind===k}">${t(l)}</button>`).join('')}</div>
   <label class="field"><span>${t('With')}</span>${c?`<div class="agn-who">${av(fn(c))}<b dir="auto">${esc(fn(c))}</b><button class="btn sm ghost" data-a="agn-change">${t('Change')}</button></div>`:`<input class="input" id="agn-q" data-i="agn-q" dir="auto" autocomplete="off" placeholder="${t('Search a person or a company')}" value="${esc(AGN.q)}"><div class="card rows agn-res" id="agn-res">${agnResHtml()}</div>`}</label>
   <label class="field"><span>${mt?t('Title'):t('What to do')}</span><input class="input" id="agn-t" dir="auto" value="${esc(AGN.ti)}" placeholder="${mt?t('Meeting'):(c?esc(t('Follow up with {name}',{name:first(c)})):t('Follow up'))}"></label>
   <div style="display:flex;gap:10px"><label class="field" style="flex:1"><span>${t('Date')}</span><input class="input" type="date" id="agn-d" value="${AGN.d}"></label>${mt?`<label class="field" style="flex:1"><span>${t('Time')}</span><input class="input" type="time" id="agn-tm" value="${AGN.tm}"></label>`:''}</div>
   <div class="sheet-f"><button class="btn" data-a="agn-back">${t('Back')}</button><button class="btn primary" data-a="agn-save">${t('Plan')}</button></div>`);
   if(!c)setTimeout(()=>$('#agn-q')?.focus(),50)}
-const agnKeep=()=>{AGN.ti=$('#agn-t')?.value??AGN.ti;AGN.d=$('#agn-d')?.value||AGN.d;AGN.tm=$('#agn-tm')?.value||AGN.tm};
+const agnKeep=()=>{AGN.ti=$('#agn-t')?.value??AGN.ti;AGN.d=$('#agn-d')?.value??AGN.d;AGN.tm=$('#agn-tm')?.value||AGN.tm};
 A['ag-new']=el=>{Object.assign(AGN,{d:el.dataset.d||todayISO(),kind:'meeting',pid:'',q:'',ti:'',tm:'10:00'});agNewSheet()};
 A['agn-kind']=el=>{agnKeep();AGN.kind=el.dataset.k==='task'?'task':'meeting';agNewSheet()};
 I['agn-q']=el=>{AGN.q=el.value;const r=$('#agn-res');if(r)r.innerHTML=agnResHtml()};
 A['agn-pick']=el=>{agnKeep();AGN.pid=el.dataset.id;agNewSheet();$('#agn-t')?.focus()};
 A['agn-change']=()=>{agnKeep();AGN.pid='';agNewSheet()};
-A['agn-back']=()=>{AG.sel=AGN.d;agSheet()};A['ag-back']=()=>agSheet();
+A['agn-back']=()=>{if(/^\d{4}-\d\d-\d\d$/.test(AGN.d))AG.sel=AGN.d;agSheet()};A['ag-back']=()=>agSheet();
 A['agn-save']=()=>{agnKeep();const c=person(AGN.pid);if(!c){toast(t('Choose a person first.'));$('#agn-q')?.focus();return}
   if(!/^\d{4}-\d\d-\d\d$/.test(AGN.d)){toast(t('Choose a date.'));return}
   const mt=AGN.kind==='meeting',id=uid(),ti=AGN.ti.trim();
-  if(mt){c.ints.push({id,title:ti||t('Meeting'),date:AGN.d+'T'+(/^\d\d:\d\d$/.test(AGN.tm)?AGN.tm:'10:00'),src:'meeting',tr:'',sum:''})}
+  if(mt){c.ints.push({id,title:ti||t('Meeting'),date:AGN.d+'T'+(/^([01]\d|2[0-3]):[0-5]\d$/.test(AGN.tm)?AGN.tm:'10:00'),src:'meeting',tr:'',sum:''})}
   else c.tasks.push({id,title:ti||t('Follow up with {name}',{name:first(c)}),due:AGN.d,pri:'med',done:false});
   save();render();AG.at=AGN.d;AG.sel=AGN.d;agSheet();
   toast(mt?t('Meeting with {name} planned',{name:first(c)}):t('Follow-up with {name} planned',{name:first(c)}),{label:t('Undo'),run:()=>{c.ints=c.ints.filter(x=>x.id!==id);c.tasks=c.tasks.filter(x=>x.id!==id);save();render();if($('#scrim').classList.contains('on')&&$('.ag-bar'))agSheet()}})};
@@ -2961,7 +2971,7 @@ function dealActivity(d){
 const CK_TPL=[['Due diligence',['NDA signed','Data room access','Financial statements reviewed','Legal due diligence','Commercial due diligence','Management meeting']],
   ['Closing',['Term sheet signed','SPA drafted','SPA agreed','Regulatory approvals','Conditions precedent met','Funds transferred']],
   ['Fundraise',['Teaser sent','NDA signed','Deck and model shared','Investment committee','Commitment letter','Funds received']]];
-const ckOf=d=>d.check||[];
+const ckOf=d=>(Array.isArray(d.check)?d.check:[]).filter(x=>x&&typeof x==='object');
 const ckDone=d=>ckOf(d).filter(x=>x.done).length;
 function ckBlock(d){const l=ckOf(d);
   return`<div class="ck" id="ck-${d.id}">${l.length?`<div class="ck-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${ckDone(d)}" aria-label="${t('Checklist')}"><i style="width:${Math.round(ckDone(d)/l.length*100)}%"></i></div>`:`<div class="chips" style="margin-bottom:6px">${CK_TPL.map(([n],i)=>`<button class="chip" data-a="ck-tpl" data-id="${d.id}" data-n="${i}">+ ${t(n)}</button>`).join('')}</div>`}
@@ -3099,7 +3109,7 @@ const ivSet=(d,id,st)=>{const now=new Date().toISOString(),l=ivsOf(d),x=l.find(y
 // Never names other investors or their amounts. Each send is logged on the person and on the raise.
 const UPD={deal:'',body:'',subj:'',lines:{},ids:[]};
 const updFacts=d=>{const r=raiseSum(d),pct=r.target?Math.round(r.off/r.target*100):null,nOff=r.l.filter(x=>x.st==='offer'&&x.amt).length,nPipe=r.l.filter(x=>!['offer','declined'].includes(x.st)&&x.amt).length,by=IVST.map(([k,l])=>[l,r.l.filter(x=>x.st===k).length]).filter(x=>x[1]);
-  return[`Deal: ${d.title}${d.sector?' · '+d.sector:''}${d.geo?' · '+d.geo:''} · stage ${stageName(d.stage)}`,r.target?`Raise target: ${money(r.target,r.cur)}; ${nOff>1?`offers so far: ${money(r.off,r.cur)} (${pct}% of target)`:nOff?'one offer received (keep its amount private)':'no offer yet'}${r.pipe&&nPipe>1?'; still in discussion: '+money(r.pipe,r.cur):''}`:'',`Investors by status: ${by.map(([l,n])=>t(l)+' '+n).join(', ')||'-'}`,d.closeDate?`Expected close: ${d.closeDate}`:'',ckOf(d).length?`Checklist: ${ckDone(d)}/${ckOf(d).length} done${(l=>l.length?' — done: '+l.join(', '):'')(ckOf(d).filter(x=>x.done).map(x=>x.title).slice(0,6))}${(l=>l.length?' — open: '+l.join(', '):'')(ckOf(d).filter(x=>!x.done).map(x=>x.title).slice(0,6))}`:'',d.notes?`My deal notes: ${d.notes.slice(0,1200)}`:''].filter(Boolean).join('\n')};
+  return[`Deal: ${d.title}${d.sector?' · '+d.sector:''}${d.geo?' · '+d.geo:''} · stage ${stageName(d.stage)}`,r.target?`Raise target: ${money(r.target,r.cur)}; ${nOff>1?`offers so far: ${money(r.off,r.cur)} (${pct}% of target)`:nOff?'one offer received (keep its amount private)':'no offer yet'}${r.pipe&&nPipe>1?'; still in discussion: '+money(r.pipe,r.cur):''}`:'',`Investors by status: ${by.map(([l,n])=>t(l)+' '+n).join(', ')||'-'}`,d.closeDate?`Expected close: ${d.closeDate}`:'',ckOf(d).length?`Checklist: ${ckDone(d)}/${ckOf(d).length} done${(l=>l.length?' — done: '+l.join(', '):'')(ckOf(d).filter(x=>x.done).map(x=>x.title).slice(0,6))}${(l=>l.length?' — open: '+l.join(', '):'')(ckOf(d).filter(x=>!x.done).map(x=>x.title).slice(0,6))}`:''].filter(Boolean).join('\n')};
 A['rz-upd']=el=>{const d=rzDeal(el);if(!d)return;UPD.deal=d.id;const l=ivsOf(d);
   sheet(t('Investor update'),`<p class="hint" style="margin-bottom:10px">${t('Mnemo writes one update on {deal} from the raise tracker, then adds a line for where each investor stands. Other investors and their amounts are never mentioned.',{deal:`<b dir="auto">${esc(d.title)}</b>`})}</p>
   <label class="field"><span>${t('What is new? (optional)')}</span><textarea class="textarea" id="upd-new" dir="auto" style="min-height:80px" placeholder="${t('e.g. Anchor investor signed, data room updated with Q3 numbers, closing moved to February')}"></textarea></label>
@@ -3610,7 +3620,7 @@ async function restore(file){
   const cl=Array.isArray(d)?d:d?.clients;
   if(!Array.isArray(cl)||!cl.every(c=>c&&typeof c==='object'&&('name'in c||'firstname'in c))){toast(t('This is not a Mnemo backup.'));return}
   if(!confirm(t('Replace everything on this device with the backup ({n} people)?',{n:cl.length})))return;
-  S.clients=cl.map(c=>({...c,ints:c.ints||[],tasks:c.tasks||[]}));S.deals=Array.isArray(d.deals)?d.deals:[];S.li=Array.isArray(d.li)?d.li:[];S.cos=d.cos&&typeof d.cos==='object'&&!Array.isArray(d.cos)?d.cos:{};S.sel=null;
+  S.clients=cl.map(c=>({...c,ints:c.ints||[],tasks:c.tasks||[]}));S.deals=dealsSane(d.deals);S.li=Array.isArray(d.li)?d.li:[];S.cos=d.cos&&typeof d.cos==='object'&&!Array.isArray(d.cos)?d.cos:{};S.sel=null;
   if(d.cfg&&typeof d.cfg==='object'){for(const k of CFG_SAFE)if(d.cfg[k]!==undefined)S.cfg[k]=d.cfg[k];saveCfg()}
   save();closeSheet();go('today');toast(t('Backup restored'));
 }
@@ -4054,7 +4064,7 @@ function syncApply(r){
   else{
     const key=r.kind==='person'?'clients':'deals',i=S[key].findIndex(same);
     if(r.deleted||!r.data){if(i>=0)S[key].splice(i,1)}
-    else{if(r.kind==='person'){r.data.ints=r.data.ints||[];r.data.tasks=r.data.tasks||[]}if(i>=0)S[key][i]=r.data;else S[key].unshift(r.data)}
+    else{if(r.kind==='person'){r.data.ints=r.data.ints||[];r.data.tasks=r.data.tasks||[]}else if(!dealSane(r.data))return;if(i>=0)S[key][i]=r.data;else S[key].unshift(r.data)}
   }
   SYNC.meta[k]=r.deleted||!r.data?{h:'',u:r.updated_ms,d:0,x:1}:{h:h53(JSON.stringify(r.kind==='li'?(r.id==='cos'?syncRecords().get('li:cos')||{cos:{}}:{list:S.li}):r.data)),u:r.updated_ms,d:0};
 }
