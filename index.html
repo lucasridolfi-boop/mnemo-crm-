@@ -2058,7 +2058,7 @@ A['qa-x-back']=el=>{const d=qaDeal(el);if(d)qaSheet(d)};
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='qa-x-from'||el.id==='qa-x-who'){QA.xf=$('#qa-x-from')?.value||'';QA.xw=!!$('#qa-x-who')?.checked;const d=S.deals.find(x=>String(x.id)===QA.deal);if(d&&el.id==='qa-x-from')qaXSheet(d)}});
 A['qa-x-go']=el=>{const d=qaDeal(el);if(!d)return;const from=$('#qa-x-from')?.value||'',who=!!$('#qa-x-who')?.checked,rows=qaXRows(d,from,who);if(!rows.length){toast(t('Nothing here.'));return}
   const head=['#',t('Question'),...(who?[t('Asked by')]:[]),t('Status'),t('Answer'),t('Answer by'),t('Received'),t('Answered on')],w=[5,60,...(who?[22]:[]),12,70,12,12,12];
-  const blob=xlsxBlob(t('Due diligence'),[head,...rows],w,S.cfg.lang==='ar'),a=document.createElement('a'),nm=((d.title||'Deal')+' - '+t('Due diligence')+' - '+todayISO()).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+'.xlsx';
+  const blob=xlsxBlob(t('Due diligence'),[head,...rows],w,S.cfg.lang==='ar'),a=document.createElement('a'),nm=[String(d.title||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80),t('Due diligence'),todayISO()].filter(Boolean).join(' - ')+'.xlsx';
   a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);closeSheet();qaSheet(d);toast(rows.length===1?t('1 question exported'):t('{n} questions exported',{n:rows.length}))};
 A['qa-pdf']=el=>{const d=qaDeal(el);if(!d)return;if(!qaOf(d).some(x=>x.st==='done'&&x.a)){toast(t('No answered questions yet.'));return}printHtml(qaHtml(d))};
 // ── Read a document (teaser, term sheet, IM): text extracted on the device with pdf.js, then the AI proposes the deal facts.
@@ -3577,7 +3577,9 @@ function dealDupPairs(){const out=[],seen=new Set,ok=(a,b)=>!(a.notDup||[]).incl
   return out.slice(0,50)}
 const ddWeight=d=>(d.hist||[]).length+teamOf(d).length+ivsOf(d).length+ckOf(d).length+(d.notes?1:0)+(d.fee?2:0)+(d.raise?2:0)+Object.keys(d.cf||{}).length;
 const ddKeep=(a,b)=>{const sa=Date.parse(a.stageAt||a.createdAt||0)||0,sb=Date.parse(b.stageAt||b.createdAt||0)||0;return sb>sa||(sb===sa&&ddWeight(b)>ddWeight(a))?[b,a]:[a,b]};
-const ddUnion=(x,y,k)=>{const m=new Map;for(const o of[...(x||[]),...(y||[])]){if(!o)continue;const id=k(o);if(!m.has(id))m.set(id,o)}return[...m.values()]};
+const ddUnion=(x,y,k,pick)=>{const m=new Map;for(const o of[...(x||[]),...(y||[])]){if(!o)continue;const id=k(o);if(!m.has(id))m.set(id,o);else if(pick)m.set(id,pick(m.get(id),o))}return[...m.values()]};
+// same step or question on both copies: keep the one that is done / answered, and a date found on either
+const ddBest=(a,b)=>{const da=a.done||a.st==='done',db=b.done||b.st==='done',w=db&&!da?b:a,o=w===a?b:a;return{...w,...(!w.due&&o.due?{due:o.due}:{})}};
 function mergeDeals(keep,drop){const empty=v=>v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length);
   // keep is the copy whose stage moved last; this still guards a later move on the other one
   if(Date.parse(drop.stageAt||0)>Date.parse(keep.stageAt||0)&&drop.stage){keep.stage=drop.stage;keep.stageAt=drop.stageAt;if(drop.why)keep.why=drop.why}
@@ -3587,8 +3589,9 @@ function mergeDeals(keep,drop){const empty=v=>v===undefined||v===null||v===''||(
   keep.hist=ddUnion(keep.hist,drop.hist,h=>h.s+'|'+String(h.at).slice(0,10)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).filter((h,i,l)=>!i||l[i-1].s!==h.s);if(!keep.hist.length)delete keep.hist;
   if(keep.team||drop.team)keep.team=ddUnion(keep.team,drop.team,x=>String(x.id));
   if(keep.ivs||drop.ivs){const m=new Map;for(const x of[...(keep.ivs||[]),...(drop.ivs||[])]){if(!x)continue;const o=m.get(String(x.id));if(!o||Date.parse(x.at||0)>Date.parse(o.at||0))m.set(String(x.id),{...x,amt:x.amt||o?.amt,hist:ddUnion(o?.hist,x.hist,h=>h.st+'|'+h.at)})}keep.ivs=[...m.values()]}
-  if(keep.check||drop.check)keep.check=ddUnion(keep.check,drop.check,x=>norm(x.title||'')||x.id);
-  if(keep.qa||drop.qa)keep.qa=ddUnion(keep.qa,drop.qa,x=>norm(x.q||'')||x.id);
+  if(keep.check||drop.check)keep.check=ddUnion(keep.check,drop.check,x=>norm(x.title||'')||x.id,ddBest);
+  if(keep.qa||drop.qa)keep.qa=ddUnion(keep.qa,drop.qa,x=>norm(x.q||'')||x.id,ddBest);
+  if(isoDay(drop.cu)>isoDay(keep.cu))keep.cu=isoDay(drop.cu);
   if(!keep.mandate&&drop.mandate)keep.mandate=drop.mandate;
   if(drop.cf){keep.cf={...(keep.cf||{})};for(const k in drop.cf)if(empty(keep.cf[k]))keep.cf[k]=drop.cf[k]}
   for(const k of['invited','pc'])if(drop[k])keep[k]={...drop[k],...(keep[k]||{})};
