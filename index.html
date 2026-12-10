@@ -2777,7 +2777,7 @@ A['rec-save']=()=>{
   document.querySelectorAll('[data-rc]:checked').forEach(el=>{const x=r.contacts?.[+el.dataset.rc];if(!x)return;
     if(x.id){const p=person(x.id);if(p)Object.assign(p,x.add)}
     else{const n={id:uid(),status:'prospect',category:'',tags:[],ints:[],tasks:[],createdAt:new Date().toISOString(),...x.o};S.clients.push(n);linkPeople(c,n.id,'','mail')}});
-  REC.blobs=[];save();closeSheet();toast(ev?t('Debrief saved'):Date.parse(when)>Date.now()+6e4?t('Planned for {d}',{d:whenLabel(when)}):t('Saved to memory'));go('people',c.id);
+  const vtx=$('#r-tr').value.trim();REC.blobs=[];save();closeSheet();if(ivDeals(c).length&&Date.parse(when)<=Date.now()+6e4)noteAfter(c,vtx,false);toast(ev?t('Debrief saved'):Date.parse(when)>Date.now()+6e4?t('Planned for {d}',{d:whenLabel(when)}):t('Saved to memory'));go('people',c.id);
 };
 // ── Meeting templates: the questions a good dealmaker covers, as headings to fill in
 const MTPL=[
@@ -2795,15 +2795,18 @@ A['note-tpl']=el=>{const m=MTPL[+el.dataset.n];if(!m)return;const ta=$('#n-text'
 const NF={id:'',items:[],title:''};
 async function noteAfter(c,text,templ){if(!text)return;let nT=0;
   if(templ)try{const l=(parseJSON(await ai(`From these meeting notes, list the concrete commitments: what I must do and what the other side promised me. Return ONLY JSON: {${TASKJ}} (max 4, empty list if none). Today is ${todayISO()}. Write in ${aiLang()}.\n\n${text.slice(0,8000)}`,{max:300,fast:true}))?.tasks||[]).filter(x=>x&&x.title).slice(0,4);if(l.length){for(const x of l)c.tasks.push(aiTask(x));nT=l.length;save();render()}}catch(e){}
-  let items=[];if(templ||text.length>=200)try{items=await noteFileItems(c,text)}catch(e){}
+  let items=[];if(templ||text.length>=200||(ivDeals(c).length&&text.length>=20))try{items=await noteFileItems(c,text)}catch(e){}
   const ft=nT?(nT===1?t('1 follow-up added from your notes'):t('{n} follow-ups added from your notes',{n:nT})):'';
   if(items.length){Object.assign(NF,{id:c.id,items,title:fn(c)});toast((ft?ft+' · ':'')+(items.length===1?t('1 thing to file in {name}’s profile',{name:first(c)}):t('{n} things to file in {name}’s profile',{n:items.length,name:first(c)})),{label:t('Review'),run:()=>nfSheet()})}
   else if(ft)toast(ft)}
+// open raises / sales where this person is tracked (raise tracker), for the status proposed from a meeting note
+const ivDeals=c=>S.deals.filter(d=>!['won','lost'].includes(d.stage)&&ivsOf(d).some(x=>String(x.id)===String(c.id))).slice(0,3);
 const nfDeals=c=>S.deals.filter(d=>String(d.contactId)===String(c.id)&&!['won','lost'].includes(d.stage)).sort((a,b)=>String(b.stageAt||'').localeCompare(String(a.stageAt||''))).slice(0,3);
-async function noteFileItems(c,text){const v=invOf(c)||{},ds=nfDeals(c),pf=cfDefs(),df=dfDefs(),fdesc=f=>f.type==='list'?'list, pick from: '+cfOpts(f).join(' | '):f.type==='number'?'number in units (5m = 5000000)':f.type==='date'?'date YYYY-MM-DD':'short text, in the language of the notes';
+async function noteFileItems(c,text){const v=invOf(c)||{},ds=nfDeals(c),rs=ivDeals(c),ivx=d=>ivsOf(d).find(x=>String(x.id)===String(c.id)),pf=cfDefs(),df=dfDefs(),fdesc=f=>f.type==='list'?'list, pick from: '+cfOpts(f).join(' | '):f.type==='number'?'number in units (5m = 5000000)':f.type==='date'?'date YYYY-MM-DD':'short text, in the language of the notes';
   const r=parseJSON(await ai(`I just wrote these notes after talking with ${fn(c)}. Compare them with what my CRM already holds and return ONLY what the notes state or clearly imply that is NEW or DIFFERENT. Never guess; use null or [] when the notes say nothing. Return ONLY JSON:
-{"role":string|null,"company":string|null,"inv":{"min":number|null,"max":number|null,"currency":"ISO code or empty","sectors":[],"geos":[],"stages":[]},"fields":{${pf.map(f=>`"${f.name}":null`).join(',')}},"deal":{"title":"exact title of one of my open deals below, or empty","value":number|null,"closeDate":"YYYY-MM-DD or empty","fields":{${df.map(f=>`"${f.name}":null`).join(',')}}}}
-"inv" is their investor profile (ticket size they invest, sectors, geographies, stages) — only if they are an investor. Use these names when they fit — SECTORS: ${INV_SECT.join(' | ')} — GEOGRAPHIES: ${INV_GEO.join(' | ')} — STAGES: ${INV_STG.join(' | ')}. Amounts in units (5m = 5000000). Today is ${todayISO()}.
+{"role":string|null,"company":string|null,"inv":{"min":number|null,"max":number|null,"currency":"ISO code or empty","sectors":[],"geos":[],"stages":[]},"fields":{${pf.map(f=>`"${f.name}":null`).join(',')}},"deal":{"title":"exact title of one of my open deals below, or empty","value":number|null,"closeDate":"YYYY-MM-DD or empty","fields":{${df.map(f=>`"${f.name}":null`).join(',')}}}${rs.length?`,"raise":[{"deal":"exact title of one of MY RAISES AND SALES below","status":"contacted|ndasent|nda|dataroom|offer|declined, or empty","amount":number|null}]`:''}}
+${rs.length?`"raise": only where the notes clearly say their position moved on that deal — sent them the NDA → ndasent; they signed the NDA → nda; they have data room access / are reviewing the documents → dataroom; they made or indicated an offer → offer (amount = the offer in units, if stated); they declined or passed → declined. Never move them back without a clear statement. Empty list if nothing changed.
+`:''}"inv" is their investor profile (ticket size they invest, sectors, geographies, stages) — only if they are an investor. Use these names when they fit — SECTORS: ${INV_SECT.join(' | ')} — GEOGRAPHIES: ${INV_GEO.join(' | ')} — STAGES: ${INV_STG.join(' | ')}. Amounts in units (5m = 5000000). Today is ${todayISO()}.
 ${pf.length?`Person fields (each describes the person): ${pf.map(f=>`"${f.name}" (${fdesc(f)})`).join('; ')}.`:''}
 ${ds.length&&df.length?`Deal fields: ${df.map(f=>`"${f.name}" (${fdesc(f)})`).join('; ')}.`:''}
 
@@ -2811,7 +2814,8 @@ WHAT MY CRM HOLDS
 Role: ${c.role||'-'} | Company: ${c.company||'-'}
 Investor profile: ${invHas(c)?`ticket ${ticketLabel(v)||'-'}; sectors ${invArr(v,'sectors').join(', ')||'-'}; geographies ${invArr(v,'geos').join(', ')||'-'}; stages ${invArr(v,'stages').join(', ')||'-'}`:'-'}
 ${pf.length?'Fields: '+(cfText(c)||'-'):''}
-Open deals with them: ${ds.length?ds.map(d=>`"${d.title}" (${stageName(d.stage)}, value ${+d.value||'-'}, expected close ${d.closeDate||'-'}${(x=>x.length?', '+x.map(a=>a.join(': ')).join(', '):'')(dfVals(d))})`).join('; '):'none'}
+${rs.length?`My raises and sales where they are tracked: ${rs.map(d=>`"${d.title}" (their status: ${(IVST.find(y=>y[0]===ivx(d).st)||['',ivx(d).st])[1]}${+ivx(d).amt?', amount '+(+ivx(d).amt):''})`).join('; ')}
+`:''}Open deals with them: ${ds.length?ds.map(d=>`"${d.title}" (${stageName(d.stage)}, value ${+d.value||'-'}, expected close ${d.closeDate||'-'}${(x=>x.length?', '+x.map(a=>a.join(': ')).join(', '):'')(dfVals(d))})`).join('; '):'none'}
 
 MY NOTES
 ${text.slice(0,8000)}`,{max:600,fast:true}));
@@ -2831,6 +2835,11 @@ ${text.slice(0,8000)}`,{max:600,fast:true}));
     if(val&&val!==(+d.value||0)){const was=d.value;out.push({lab:t('Value')+' · '+d.title,from:+d.value?money(+d.value,dcur(d)):'',to:money(val,dcur(d)),go:()=>{d.value=val},undo:()=>{d.value=was}})}
     if(cd&&cd!==d.closeDate&&cd>=todayISO()){const was=d.closeDate||'';out.push({lab:t('Expected close')+' · '+d.title,from:was?fmtDate(was):'',to:fmtDate(cd),go:()=>{d.closeDate=cd},undo:()=>{d.closeDate=was}})}
     fv(df,rd.fields,d,d.title)}
+  for(const o of(rs.length&&Array.isArray(r.raise)?r.raise:[]).filter(o=>o&&typeof o==='object').slice(0,6)){const rd2=rs.find(x=>norm(x.title)===norm(o.deal||''))||(rs.length===1&&!str(o.deal)?rs[0]:null),x=rd2&&ivx(rd2);if(!x)continue;
+    const st=IVST.some(y=>y[0]===o.status)?o.status:'',amt=pos(o.amount),was={st:x.st,at:x.at,amt:x.amt,hist:Array.isArray(x.hist)?x.hist.slice():x.hist},lab=k=>t((IVST.find(y=>y[0]===k)||['',k||''])[1]);
+    const newSt=st&&st!==x.st,newAmt=amt&&amt!==(+x.amt||0)&&(st||x.st)!=='declined';if(!newSt&&!newAmt)continue;
+    out.push({lab:(newSt?t('Status'):t('Amount'))+' · '+rd2.title,from:[lab(x.st),+x.amt?money(+x.amt,dcur(rd2)):''].filter(Boolean).join(' · '),to:[lab(newSt?st:x.st),newAmt?money(amt,dcur(rd2)):+x.amt?money(+x.amt,dcur(rd2)):''].filter(Boolean).join(' · '),
+      go:()=>{if(newSt)ivSet(rd2,c.id,st);const y=ivx(rd2);if(y&&newAmt)y.amt=amt},undo:()=>{const y=ivx(rd2);if(y)Object.assign(y,was)}})}
   return out.slice(0,12)}
 function nfSheet(){const c=person(NF.id);if(!c||!NF.items.length)return;
   sheet(t('File from your notes'),`<p class="hint" style="margin-bottom:10px">${t('What your notes say about {name} that Mnemo does not have yet. Untick anything that is wrong.',{name:esc(fn(c))})}</p>
