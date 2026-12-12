@@ -2486,14 +2486,25 @@ function cuFacts(d){const td=todayISO(),since=cuSince(d),ck=ckOf(d),in21=agAdd(t
   return[`Deal: ${d.title}${mdOf(d)?' · '+MANDATES.find(x=>x[0]===mdOf(d))[1]+' mandate':''}${d.sector?' · '+d.sector:''}`,`Stage: ${stageName(d.stage)}`,d.closeDate&&`Target closing: ${d.closeDate}`,`Period covered: since ${since} (today ${td})`,
     ck.length&&`Overall progress: ${ckDone(d)} of ${ck.length} steps done`,done.length&&`Done in the period: ${done.map(x=>x.title).join('; ')}`,next.length&&`Coming up in the next 3 weeks: ${next.map(x=>x.title+' ('+ckDue(x)+')').join('; ')}`,late.length&&`Running late: ${late.map(x=>x.title+' (was due '+ckDue(x)+')').join('; ')}`,
     qaOf(d).length&&`Due diligence: ${qaOf(d).length} questions received, ${qaOf(d).length-qaOpen(d)} answered, ${qaOpen(d)} open${qaLateN(d)?', '+qaLateN(d)+' past their answer-by date':''}`,
-    r&&`Raise: target ${r.target?money(r.target,r.cur):'not set'}; ${IVST.map(([k,l])=>{const n=r.l.filter(x=>x.st===k).length;return n?n+' '+l.toLowerCase():''}).filter(Boolean).join(', ')}${r.off?'; offers so far '+money(r.off,r.cur):''}`].filter(Boolean).join('\n')}
+    ...(r?cuProcess(d,since):[])].filter(Boolean).join('\n')}
+// the buyer / investor process in numbers for the client: the funnel, what moved since the last update, the offers (never names)
+function cuProcess(d,since){const r=raiseSum(d),f=fnRow(d),[n0,n1,n2,n3]=f.n,cur=r.cur,out=[];
+  out.push(`Process (${mdOf(d)==='raise'?'investors':'buyers'}): ${n0} approached, ${n1} signed the NDA, ${n2} reached the data room, ${n3} made an offer${f.dec?', '+f.dec+' declined':''}`);
+  const mv={nda:0,dataroom:0,offer:0,declined:0};r.l.forEach(x=>(Array.isArray(x.hist)?x.hist:[]).forEach(h=>{if(h&&h.st in mv&&isoDay(h.at)&&isoDay(h.at)>=since)mv[h.st]++}));
+  const cnt=o=>Object.values(isObj(o)?o:{}).filter(v=>isoDay(v)&&isoDay(v)>=since).length,tz=cnt(d.tzSent),pl=cnt(d.pl);
+  const ch=[tz&&tz+' teaser'+(tz>1?'s':'')+' sent',mv.nda&&mv.nda+' new NDA'+(mv.nda>1?'s':'')+' signed',mv.dataroom&&mv.dataroom+' entered the data room',pl&&'process letter sent to '+pl,mv.offer&&mv.offer+' new offer'+(mv.offer>1?'s':''),mv.declined&&mv.declined+' declined'].filter(Boolean);
+  if(ch.length)out.push('Since the last update: '+ch.join(', '));
+  const am=r.l.filter(x=>x.st==='offer'&&+x.amt>0).map(x=>+x.amt).sort((a,b)=>a-b);
+  if(n3||r.target)out.push(`Offers: ${r.l.filter(x=>x.st==='offer').length}${am.length>1?', from '+money(am[0],cur)+' to '+money(am[am.length-1],cur):am.length?', '+money(am[0],cur):''}${r.off?', total '+money(r.off,cur):''}${r.target?'; target '+money(r.target,cur)+(r.off?' ('+Math.round(r.off/r.target*100)+'% covered)':''):''}`);
+  const u=r.l.map(ofUntil).filter(v=>v&&v>=todayISO()).sort()[0];if(u)out.push(`Earliest offer validity: ${u}`);
+  return out}
 const cuFallback=(c,d,f)=>t('Hi {first},',{first:first(c)})+'\n\n'+t('A quick update on {deal}:',{deal:d.title})+'\n\n'+f.split('\n').slice(1).map(l=>'• '+l).join('\n')+'\n\n'+t('Happy to discuss whenever suits you.');
 I['draft-subj']=el=>{MSG.subj=el.value};
 A['cu-go']=async el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id)),c=d&&person(d.contactId);if(!c){toast(t('Add the client as the deal’s person first.'));return}
   Object.assign(MSG,{id:c.id,ai:'',tk:'',inv:'',rv:'',upd:'',subj:'',pc:'',cu:d.id,qs:'',nda:'',tzs:'',ivc:'',pl:'',pick:'ai',hol:''});
   sheet(t('Client update · {deal}',{deal:d.title||''}),`<div class="rec"><div class="spin"></div><p class="hint">${t('Writing the update…')}</p></div>`);const sn=SHEET_N,f=cuFacts(d);
   try{const a=parseJSON(await ai(`Write a short progress update e-mail from me (the adviser) to my client ${fn(c)}, who gave me this mandate. Return ONLY JSON: {"subject":"short subject","body":"the e-mail"}.
-Rules: use only the facts below; never invent figures, names or dates; never name buyers or investors; plain text, no markdown; open with a one-line greeting using their first name; then 3 to 6 short lines (what moved since the last update, what comes next with dates, anything running late with what we are doing about it, due diligence and raise status if given); end with one line offering a call; no signature, no placeholders. Professional and warm. Write in ${aiLang()}; if our past messages were in another language, use that language.
+Rules: use only the facts below; never invent figures, names or dates; never name buyers or investors; plain text, no markdown; open with a one-line greeting using their first name; then 3 to 6 short lines (what moved since the last update, what comes next with dates, anything running late with what we are doing about it, due diligence status and the buyer or investor process in numbers if given — funnel, what moved, offers range); end with one line offering a call; no signature, no placeholders. Professional and warm. Write in ${aiLang()}; if our past messages were in another language, use that language.
 
 FACTS:
 ${f}
