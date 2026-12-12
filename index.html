@@ -2475,7 +2475,7 @@ const seqOpen=c=>(c.tasks||[]).filter(x=>x.seq&&!x.done).sort((a,b)=>a.due.local
 function seqSweep(){for(const c of S.clients)for(const x of c.tasks||[])if(x.seq&&!x.done&&(c.ints||[]).some(i=>!i.out&&isPast(i)&&i.date>=x.seqAt)){x.done=true;x.doneAt=new Date().toISOString();x.auto='reply'}}
 const MSG={id:'',ai:'',pick:'ai'};
 // AI drafts are the message only: drop a trailing aside the model sometimes adds ("*Note: …*", "Remarque :", separators)
-const draftClean=v=>{let x=String(v||'').trim();const parts=x.split(/\n\s*\n/);while(parts.length>1&&/^\s*(?:[*_(\[]|-{3,}|—\s*)*\s*(?:note|nb|n\.b\.|remarque|ملاحظة|p\.?s\.? ?:? ?\(?this)\b|^\s*-{3,}\s*$/i.test(parts[parts.length-1]))parts.pop();
+const draftClean=v=>{let x=String(v||'').trim().replace(/^\s*\**\s*(?:subject|objet|sujet|re|الموضوع)\s*\**\s*[:：][^\n]*\n+/i,'').trim();const parts=x.split(/\n\s*\n/);while(parts.length>1&&/^\s*(?:[*_(\[]|-{3,}|—\s*)*\s*(?:note|nb|n\.b\.|remarque|ملاحظة|p\.?s\.? ?:? ?\(?this)\b|^\s*-{3,}\s*$/i.test(parts[parts.length-1]))parts.pop();
   // and a leading "Here is a short message:" line the model sometimes adds, then quotes wrapping the whole message
   if(parts.length>1&&parts[0].length<160&&!parts[0].includes('\n')&&/[:：]\s*$/.test(parts[0])&&/^\s*(?:here|voici|voilà|ci-dessous|below|إليك|هذه|فيما يلي)\b|message|draft|brouillon|رسالة/i.test(parts[0]))parts.shift();
   else if(parts.length===1){const m=parts[0].match(/^([^\n]{0,160}[:：])\s*\n+([\s\S]+)$/);if(m&&/^\s*(?:here|voici|voilà|ci-dessous|below|إليك|هذه|فيما يلي)\b/i.test(m[1]))parts[0]=m[2]}
@@ -2547,7 +2547,7 @@ A.draft=async el=>{
     if($('#scrim').classList.contains('on')&&String(MSG.id)===String(c.id))draftSheet();return}
   const red=el.dataset.why==='renew'&&S.deals.find(x=>String(x.id)===String(el.dataset.deal));
   if(red){MSG.ren=red.id;const u=meEnd(red)||todayISO();MSG.subj=t('{deal} · mandate renewal',{deal:red.title||''});
-    try{MSG.ai=draftClean(await ai(`Write a short e-mail from me (the adviser) to my client ${fn(c)} about our mandate on "${red.title}", which ends on ${u}. 4 to 6 short lines: where the process stands (numbers only, from the facts below; never name buyers, investors or targets), why a little more time serves them, a proposal to extend the mandate by 3 months on the same terms, and ask them to confirm so I can send the amendment. Open with a greeting using their first name. Warm, confident, no pressure, no placeholders, no signature. Reply with the message only. Write in ${aiLang()}; if our past messages were in another language, use that language.
+    try{MSG.ai=draftClean(await ai(`Write a short e-mail from me (the adviser) to my client ${fn(c)} about our mandate on "${red.title}", which ends on ${u}. 4 to 6 short lines: where the process stands (numbers only, from the facts below; never name buyers, investors or targets), why a little more time serves them, a proposal to extend the mandate by 3 months on the same terms, and ask them to confirm so I can send the amendment. Open with a greeting using their first name. Warm, confident, no pressure, no placeholders, no signature, no subject line. Reply with the message only. Write in ${aiLang()}; if our past messages were in another language, use that language.
 
 FACTS:
 ${cuFacts(red)}`,{max:450}))}
