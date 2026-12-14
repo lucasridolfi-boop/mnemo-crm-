@@ -1010,7 +1010,9 @@ A['goal-off']=()=>{delete S.cfg.goal;saveCfg();closeSheet();render()};
 // ── Deal flow of the week (Affinity-style digest): status moves on every tracker in the last 7 days — NDAs signed,
 // data rooms opened, offers (with the total in the app currency), declines — per deal, in the week card and the AI review.
 const WF_ST=['nda','dataroom','offer','declined'];
-function weekFlow(off=0){const b=Date.now()-off*7*864e5,a=b-7*864e5,inW=d=>{const x=Date.parse(d);return x>a&&x<=b},out=[],seen=new Set;
+const WFC={k:'',v:null};
+function weekFlow(off=0){const ck=SV+'|'+S.deals.length+'|'+off+'|'+todayISO()+'|'+(S.cfg.cur||'');if(WFC.k===ck&&WFC.v)return WFC.v;const r0=weekFlow0(off);WFC.k=ck;WFC.v=r0;return r0}
+function weekFlow0(off=0){const b=Date.now()-off*7*864e5,a=b-7*864e5,inW=d=>{const x=Date.parse(d);return x>a&&x<=b},out=[],seen=new Set;
   for(const d of S.deals)for(const x of ivsOf(d))for(const h of(Array.isArray(x.hist)?x.hist:[])){if(!h||!WF_ST.includes(h.st)||!inW(h.at))continue;const k=d.id+'|'+x.id+'|'+h.st;if(seen.has(k))continue;seen.add(k);out.push({d,x,c:person(x.id),st:h.st,at:h.at})}
   const n=k=>out.filter(o=>o.st===k).length,offAmt=out.filter(o=>o.st==='offer'&&+o.x.amt>0).reduce((s2,o)=>s2+conv(+o.x.amt,dcur(o.d)),0);
   const byDeal=[...new Set(out.map(o=>o.d))].map(d=>({d,l:out.filter(o=>o.d===d)})).sort((p,q)=>q.l.filter(o=>o.st==='offer').length-p.l.filter(o=>o.st==='offer').length||q.l.length-p.l.length);
@@ -2935,10 +2937,10 @@ ${text.slice(0,8000)}`,{max:600,fast:true}));
     const st=IVST.some(y=>y[0]===o.status)?o.status:'',amt=pos(o.amount),was={st:x.st,at:x.at,amt:x.amt,hist:Array.isArray(x.hist)?x.hist.slice():x.hist},lab=k=>t((IVST.find(y=>y[0]===k)||['',k||''])[1]);
     const newSt=st&&st!==x.st,newAmt=amt&&amt!==(+x.amt||0)&&(st||x.st)!=='declined';
     const K=out.length;
-    {const isOf=(st||x.st)==='offer',ot=ofT(x),val=isOf?pos(o.valuation):0,cond=isOf?str(o.conditions).slice(0,300):'',until=isOf&&/^\d{4}-\d\d-\d\d$/.test(String(o.valid_until||''))&&!isNaN(Date.parse(o.valid_until))?String(o.valid_until):'';
+    {const isOf=(st||x.st)==='offer',ot=ofT(x),val=isOf?pos(o.valuation):0,cond=isOf?str(o.conditions).slice(0,300):'',until=isOf?kycDay(typeof o.valid_until==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.valid_until)?o.valid_until:''):'';
       const nv={...(val&&val!==(+ot.val||0)?{val}:{}),...(cond&&norm(cond)!==norm(ot.cond||'')?{cond}:{}),...(until&&until!==ot.until?{until}:{})},cur=dcur(rd2),sumT=o2=>[+o2.val?t('Valuation')+' '+money(+o2.val,cur):'',o2.cond||'',o2.until?t('valid until {d}',{d:fmtDate(o2.until)}):''].filter(Boolean).join(' · ');
       if(Object.keys(nv).length){const old=x.terms;out.push({lab:t('Offer terms')+' · '+rd2.title,from:sumT(ot),to:sumT({...ot,...nv}),go:()=>{const y=ivx(rd2);if(y)y.terms={...ofT(y),...nv}},undo:()=>{const y=ivx(rd2);if(y){if(old===undefined)delete y.terms;else y.terms=old}}})}}
-    {const nx=isObj(o.next)?o.next:null,nt=str(nx?.title).slice(0,160);if(nt&&!hasTasks&&!(c.tasks||[]).some(k=>!k.done&&norm(k.title).includes(norm(nt)))){const due=/^\d{4}-\d\d-\d\d$/.test(String(nx.due||''))&&!isNaN(Date.parse(nx.due))?String(nx.due):'',tk={id:uid(),title:nt+' · '+rd2.title,due,pri:'med',done:false};
+    {const nx=isObj(o.next)?o.next:null,nt=str(nx?.title).slice(0,160);if(nt&&!hasTasks&&!(c.tasks||[]).some(k=>!k.done&&norm(k.title).includes(norm(nt)))){const due=kycDay(typeof nx.due==='string'&&/^\d{4}-\d\d-\d\d$/.test(nx.due)?nx.due:''),tk={id:uid(),title:nt+' · '+rd2.title,due,pri:'med',done:false};
       out.push({lab:t('Next step')+' · '+rd2.title,from:'',to:nt+(due?' · '+fmtDate(due):''),go:()=>{if(!Array.isArray(c.tasks))c.tasks=[];c.tasks.push(tk)},undo:()=>{c.tasks=(c.tasks||[]).filter(k=>k.id!==tk.id)}})}}
     if(!newSt&&!newAmt)continue;
     out.splice(K,0,{lab:(newSt?t('Status'):t('Amount'))+' · '+rd2.title,from:[lab(x.st),+x.amt?money(+x.amt,dcur(rd2)):''].filter(Boolean).join(' · '),to:[lab(newSt?st:x.st),newAmt?money(amt,dcur(rd2)):+x.amt?money(+x.amt,dcur(rd2)):''].filter(Boolean).join(' · '),
@@ -3530,7 +3532,7 @@ const SR={all:false};
 function srcBlock(list){const r=srcRank(list);if(!r.length)return'';const n=SR.all?r.length:5;
   return`<section class="section src"><div class="section-h"><h2>${t('Introducers')}</h2><span>${r.length}</span></div><div class="card rows">${r.slice(0,n).map((o,i)=>`<button class="hov src-r" data-a="go" data-v="people" data-id="${o.c.id}" style="width:100%;text-align:start"><span class="src-i">${i+1}</span><span class="row-main"><b dir="auto">${esc(fn(o.c))}</b><span>${esc([o.l.length===1?t('1 deal'):t('{n} deals',{n:o.l.length}),o.won?(o.won===1?t('1 won'):t('{n} won',{n:o.won})):'',o.open?(o.open===1?t('1 in progress'):t('{n} in progress',{n:o.open})):''].filter(Boolean).join(' · '))}</span></span>${o.val?`<span class="src-v"><b><bdi>${esc(money(o.val))}</bdi></b>${o.fee?`<small><bdi>${esc(money(o.fee))}</bdi> ${t('in fees')}</small>`:''}</span>`:''}</button>`).join('')}</div>${r.length>5?`<button class="btn ghost sm" style="margin-top:8px" data-a="src-all">${SR.all?t('Show less'):t('Show all {n}',{n:r.length})}</button>`:''}</section>`}
 A['src-all']=()=>{SR.all=!SR.all;render()};
-const thxList=()=>S.deals.filter(d=>d.stage==='won'&&d.by&&person(d.by)&&String(d.by)!==String(d.contactId)&&!d.byThx&&d.stageAt&&daysSince(isoDay(d.stageAt))<=30).sort((a,b)=>String(b.stageAt).localeCompare(String(a.stageAt)));
+const thxList=()=>S.deals.filter(d=>d.stage==='won'&&d.by&&person(d.by)&&String(d.by)!==String(d.contactId)&&!d.byThx&&(w=>w&&w<=todayISO()&&daysSince(w)<=30)(kycDay(isoDay(d.stageAt)))).sort((a,b)=>String(b.stageAt).localeCompare(String(a.stageAt)));
 A['thx-skip']=el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id));if(!d)return;d.byThx='skip';save();render();toast(t('Hidden'),{label:t('Undo'),run:()=>{delete d.byThx;save();render()}})};
 function feeSum(list){const o={pipe:0,earned:0,billed:0,paid:0,late:[],n:0};for(const d of list){const f=feeOf(d);if(!f)continue;o.n++;const sf=conv(successFee(d),dcur(d));
   if(d.stage==='won')o.earned+=sf;else if(d.stage!=='lost')o.pipe+=sf*dealP(d)/100;
@@ -3993,14 +3995,14 @@ const ddBest=(a,b)=>{const da=a.done||a.st==='done',db=b.done||b.st==='done',w=d
 function mergeDeals(keep,drop){const empty=v=>v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length);
   // keep is the copy whose stage moved last; this still guards a later move on the other one
   if(Date.parse(drop.stageAt||0)>Date.parse(keep.stageAt||0)&&drop.stage){keep.stage=drop.stage;keep.stageAt=drop.stageAt;if(drop.why)keep.why=drop.why}
-  for(const k of['title','value','currency','closeDate','sector','geo','by','prob','contactId','contactName','group','why','fee','raise','li','tz','wia'])if(empty(keep[k])&&!empty(drop[k]))keep[k]=drop[k];
+  for(const k of['title','value','currency','closeDate','sector','geo','by','byThx','prob','contactId','contactName','group','why','fee','raise','li','tz','wia'])if(empty(keep[k])&&!empty(drop[k]))keep[k]=drop[k];
   for(const k of['pl'])if(isObj(keep[k])||isObj(drop[k])){const m={...(isObj(drop[k])?drop[k]:{})};for(const[i,v]of Object.entries(isObj(keep[k])?keep[k]:{}))m[i]=ddLate(m[i],v);keep[k]=m}
   if(isObj(keep.tzSent)||isObj(drop.tzSent)){const m={...(isObj(drop.tzSent)?drop.tzSent:{})};for(const[k,v]of Object.entries(isObj(keep.tzSent)?keep.tzSent:{}))m[k]=ddLate(m[k],v);keep.tzSent=m}if(odDue(keep)||odDue(drop))keep.plDue=ddLate(odDue(keep),odDue(drop));if(meEnd(keep)||meEnd(drop))keep.mdEnd=ddLate(meEnd(keep),meEnd(drop));if(isoDay(keep.mdRen)||isoDay(drop.mdRen))keep.mdRen=ddLate(isoDay(keep.mdRen),isoDay(drop.mdRen));
   if(keep.contactId&&person(keep.contactId))keep.contactName=fn(person(keep.contactId));
   const nk=String(keep.notes||'').trim(),nd=String(drop.notes||'').trim();keep.notes=nk&&nd&&!nk.includes(nd)?nk+'\n\n'+nd:nk||nd;
   keep.hist=ddUnion(keep.hist,drop.hist,h=>h.s+'|'+String(h.at).slice(0,10)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).filter((h,i,l)=>!i||l[i-1].s!==h.s);if(!keep.hist.length)delete keep.hist;
   if(keep.team||drop.team)keep.team=ddUnion(keep.team,drop.team,x=>String(x.id));
-  if(keep.ivs||drop.ivs){const m=new Map;for(const x of[...(keep.ivs||[]),...(drop.ivs||[])]){if(!x)continue;const o=m.get(String(x.id));const w=!o||Date.parse(x.at||0)>Date.parse(o.at||0)?x:o,z=w===x?o:x;m.set(String(x.id),{...w,amt:w.amt||z?.amt,...(z?Object.fromEntries(['nudged','upd','chased'].filter(k=>w[k]||z[k]).map(k=>[k,ddLate(z[k],w[k])])):{}),hist:ddUnion(z?.hist,w.hist,h=>h.st+'|'+h.at)})}keep.ivs=[...m.values()]}
+  if(keep.ivs||drop.ivs){const m=new Map;for(const x of[...(keep.ivs||[]),...(drop.ivs||[])]){if(!x)continue;const o=m.get(String(x.id));const w=!o||Date.parse(x.at||0)>Date.parse(o.at||0)?x:o,z=w===x?o:x;m.set(String(x.id),{...w,amt:w.amt||z?.amt,...(!isObj(w.terms)&&isObj(z?.terms)?{terms:z.terms}:{}),...(z?Object.fromEntries(['nudged','upd','chased'].filter(k=>w[k]||z[k]).map(k=>[k,ddLate(z[k],w[k])])):{}),hist:ddUnion(z?.hist,w.hist,h=>h.st+'|'+h.at)})}keep.ivs=[...m.values()]}
   if(keep.check||drop.check)keep.check=ddUnion(keep.check,drop.check,x=>norm(x.title||'')||x.id,ddBest);
   if(keep.qa||drop.qa)keep.qa=ddUnion(keep.qa,drop.qa,x=>norm(x.q||'')||x.id,ddBest);
   if(isoDay(drop.cu)>isoDay(keep.cu))keep.cu=isoDay(drop.cu);
