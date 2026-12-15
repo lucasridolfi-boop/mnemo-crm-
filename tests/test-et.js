@@ -1,0 +1,63 @@
+// et: exclusivity — grant to a bidder, others on hold (out of chase lists), holding notes, reminder on Today, extend / end
+const {chromium}=require('playwright');const {AXE,URL}=require('./lib');
+(async()=>{const b=await chromium.launch();const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);const errs=[];
+for(const [vp,lang] of [[{width:1280,height:900},'en'],[{width:390,height:844},'fr'],[{width:360,height:740},'ar']]){
+const mob=vp.width<500;const p=await(await b.newContext({viewport:vp,isMobile:mob,hasTouch:mob})).newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());await p.route(/fonts|nominatim|netlify/,r=>r.abort());
+await p.goto(URL);await p.waitForTimeout(400);const tag=`[${vp.width} ${lang}] `;
+const o=await p.evaluate(l=>{S.cfg.lang=l;saveCfg();const td=todayISO(),D=n=>agAdd(td,n)+'T10:00:00Z',now=new Date().toISOString();
+  const mk=(id,f)=>S.clients.push({id,firstname:f,name:'X',company:'Co '+id,ints:[],createdAt:now});mk('x1','Alpha');mk('x2','Beta');mk('x3','Gamma');mk('x4','Delta');mk('x5','Eps');
+  S.deals.push({id:'xd',title:'Orion sale',stage:'lead',value:3e7,cur:'USD',mandate:'sell',stageAt:now,createdAt:now,hist:[],contactId:S.clients[0].id,raise:{target:3e7},tz:{codename:'Project Orion'},
+    ivs:[{id:'x1',st:'offer',at:D(-3),amt:2e7},{id:'x2',st:'offer',at:D(-4),amt:25e6},{id:'x3',st:'dataroom',at:D(-20)},{id:'x4',st:'ndasent',at:D(-12)},{id:'x5',st:'declined',at:D(-9)}]});
+  save();render(true);A['deal-edit']({dataset:{id:'xd'}});
+  window.__p=[];ai=async q=>{__p.push(q);return 'Thank you for your patience, the process needs a few more weeks.'};
+  return{td,chase0:chaseList().filter(o=>o.d.id==='xd').map(o=>o.x.id).sort().join(),nda0:ndaList().filter(o=>o.d.id==='xd').length}},lang);
+ok(o.chase0==='x3'&&o.nda0===1,tag+'before: Gamma chased, Delta NDA nudge '+o.chase0);
+await p.waitForTimeout(400);
+ok(await p.isVisible('.sheet [data-a=ex-new]'),tag+'"Grant exclusivity" shown with offers');
+await p.click('.sheet [data-a=ex-new]');await p.waitForTimeout(300);
+const s1=await p.evaluate(()=>({pick:$('#ex-p').value,opts:[...$('#ex-p').options].map(x=>x.value).join(),u:$('#ex-u').value,h:$('#ex-h')?.checked,lbl:$('#ex-h')?.parentElement.textContent}));
+ok(s1.pick==='x2'&&s1.opts==='x2,x1',tag+'offers only, highest first: '+s1.opts);
+ok(s1.u===await p.evaluate(()=>agAdd(todayISO(),30))&&s1.h===true&&/3/.test(s1.lbl),tag+'30 days by default, put 3 others on hold');
+await p.click('.sheet [data-a=ex-len][data-k="45"]');ok(await p.evaluate(()=>$('#ex-u').value===agAdd(todayISO(),45)),tag+'45 days shortcut');
+await p.waitForTimeout(700);await p.addScriptTag({content:AXE});
+let ax=await p.evaluate(async()=>(await axe.run('.sheet',{runOnly:['wcag2a','wcag2aa']})).violations.map(v=>v.id+':'+v.nodes.length));ok(!ax.length,tag+'axe sheet '+ax.join());
+await p.evaluate(()=>{$('#ex-u').value=agAdd(todayISO(),-1)});await p.click('.sheet [data-a=ex-save]');await p.waitForTimeout(200);
+ok(await p.evaluate(()=>!S.deals.find(d=>d.id==='xd').excl),tag+'past end date refused');
+await p.evaluate(()=>{$('#ex-u').value=agAdd(todayISO(),5)});await p.click('.sheet [data-a=ex-save]');await p.waitForTimeout(400);
+const r=await p.evaluate(()=>{const d=S.deals.find(d=>d.id==='xd');return{e:d.excl,hold:d.ivs.filter(x=>x.hold).map(x=>x.id).sort().join(),chase:chaseList().filter(o=>o.d.id==='xd').map(o=>o.x.id).join(),nda:ndaList().filter(o=>o.d.id==='xd').length,ban:$('#rz-xd .ex-b')?.textContent||'',toast:$('#toast')?.textContent||'',rows:[...document.querySelectorAll('#rz-xd .rz-row small')].map(x=>x.textContent).join('|')}});
+ok(r.e&&r.e.id==='x2'&&r.e.from===o.td,tag+'exclusivity stored with Beta');
+ok(r.hold==='x1,x3,x4',tag+'others on hold (not declined, not Beta): '+r.hold);
+ok(!r.chase.includes('x3'),tag+'held parties out of chase list: '+r.chase);ok(r.nda===0,tag+'held party out of NDA nudges');
+ok(/Beta X/.test(r.ban)&&/3/.test(r.ban),tag+'banner: who, end, 3 on hold');
+ok(await p.evaluate(()=>$('#rz-xd .ex-b').classList.contains('soon')),tag+'banner orange within a week');
+ok({en:/On hold/,fr:/En attente/,ar:/في الانتظار/}[lang].test(r.rows)&&{en:/Exclusive/,fr:/Exclusivité/,ar:/حصري/}[lang].test(r.rows),tag+'rows: exclusive / on hold');
+ok(/3/.test(r.toast),tag+'toast offers holding notes');
+ax=await p.evaluate(async()=>(await axe.run('#rz-xd',{runOnly:['wcag2a','wcag2aa']})).violations.map(v=>v.id+':'+v.nodes.length));ok(!ax.length,tag+'axe tracker '+ax.join());
+ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tag+'no horizontal overflow');
+await p.click('#rz-xd [data-a=ex-wait]');await p.waitForSelector('#draft-t',{timeout:15000});await p.waitForTimeout(500);
+const q1=await p.evaluate(()=>({id:String(MSG.id),wt:String(MSG.wt),why:BULK.why,q:BULK.q.join(),pr:__p[0]||''}));
+ok(q1.why==='wait'&&q1.wt==='xd'&&q1.q.split(',').length===2,tag+'queue of 3 holding notes');
+ok(/Never mention exclusivity/.test(q1.pr)&&!/Beta/.test(q1.pr)&&/first name/.test(q1.pr),tag+'prompt: no exclusivity, no other party, first name');
+for(let i=0;i<3;i++){await p.evaluate(()=>{window.open=()=>null;A['draft-wa']({dataset:{p:'971500000000'}})});await p.waitForTimeout(900)}
+const w=await p.evaluate(td=>{const d=S.deals.find(d=>d.id==='xd');return{w:d.ivs.filter(x=>x.waited===td).map(x=>x.id).sort().join(),log:person('x4').ints.map(i=>i.title).join(),pr:__p.find(q=>/Delta/.test(q))||''}},o.td);
+ok(w.w==='x1,x3,x4',tag+'notes logged as sent: '+w.w);
+ok(/Orion sale/.test(w.log),tag+'logged on the person');
+ok(/Project Orion/.test(w.pr)&&!/Orion sale/.test(w.pr),tag+'NDA not signed: codename only');
+await p.evaluate(()=>{closeSheet();A['deal-edit']({dataset:{id:'xd'}})});await p.waitForTimeout(400);
+ok(!await p.$('#rz-xd [data-a=ex-wait]'),tag+'holding button gone once sent');
+await p.evaluate(()=>{closeSheet();go('today')});await p.waitForTimeout(500);
+const td=await p.evaluate(()=>document.body.innerText);
+ok({en:/Exclusivities ending/,fr:/Exclusivités qui se terminent/,ar:/حصريات تقترب/}[lang].test(td)&&/Orion sale/.test(td),tag+'Today: exclusivity ending section');
+await p.evaluate(()=>A['deal-edit']({dataset:{id:'xd'}}));await p.waitForTimeout(300);await p.click('#rz-xd [data-a=ex-new]');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>$('#ex-p').value==='x2'&&$('#ex-h').checked),tag+'extend: prefilled');
+await p.click('.sheet [data-a=ex-len][data-k="30"]');await p.click('.sheet [data-a=ex-save]');await p.waitForTimeout(400);
+ok(await p.evaluate(()=>{const d=S.deals.find(d=>d.id==='xd');return d.excl.until===agAdd(todayISO(),30)&&d.excl.from===todayISO()&&exList().every(x=>x.id!=='xd')}),tag+'extended: off Today');
+await p.click('#rz-xd [data-a=ex-end]');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>{const d=S.deals.find(d=>d.id==='xd');return !d.excl&&!d.ivs.some(x=>x.hold)}),tag+'end: exclusivity and holds cleared');
+ok(await p.evaluate(()=>chaseList().some(o=>o.d.id==='xd'&&o.x.id==='x3')),tag+'Gamma back in the chase list');
+await p.click('#toast button');await p.waitForTimeout(400);
+ok(await p.evaluate(()=>{const d=S.deals.find(d=>d.id==='xd');return d.excl?.id==='x2'&&d.ivs.filter(x=>x.hold).length===3}),tag+'undo restores');
+ok(await p.evaluate(()=>{const a={id:'m1',title:'M',stage:'lead',hist:[],ivs:[]},z={id:'m2',title:'M',stage:'lead',hist:[],excl:{id:'x1',from:todayISO(),until:agAdd(todayISO(),9)},ivs:[]};S.deals.push(a,z);mergeDeals(a,z);return a.excl?.id==='x1'}),tag+'merge keeps exclusivity');
+ok(await p.evaluate(()=>!exOf({excl:{id:'nobody',until:'2030-01-01'}})&&!exOf({excl:{id:'x1',until:'2030-02-30'}})),tag+'invalid exclusivity ignored');
+await p.close()}
+ok(!errs.length,'no JS errors '+errs.join(' | '));await b.close()})();

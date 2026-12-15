@@ -1,0 +1,44 @@
+// ew: decline reasons — asked when a party declines, tallied on the tracker and the client update, shown on the profile
+const {chromium}=require('playwright');const {AXE,URL}=require('./lib');
+(async()=>{const b=await chromium.launch();const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);const errs=[];
+for(const [vp,lang] of [[{width:1280,height:900},'en'],[{width:390,height:844},'fr'],[{width:360,height:740},'ar']]){
+const mob=vp.width<500;const p=await(await b.newContext({viewport:vp,isMobile:mob,hasTouch:mob})).newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());await p.route(/fonts|nominatim|netlify/,r=>r.abort());
+await p.goto(URL);await p.waitForTimeout(400);const tag=`[${vp.width} ${lang}] `;
+await p.evaluate(l=>{S.cfg.lang=l;saveCfg();const now=new Date().toISOString(),old=agAdd(todayISO(),-9)+'T10:00:00Z';
+  ['w1','w2','w3','w4'].forEach((id,i)=>S.clients.push({id,firstname:['Hala','Omar','Rami','Sara'][i],name:'Q',company:'Co '+id,ints:[],createdAt:now}));
+  S.deals.push({id:'wd',title:'Palm sale',stage:'lead',value:1e7,cur:'USD',mandate:'sell',stageAt:now,createdAt:now,hist:[],contactId:S.clients[0].id,raise:{target:1e7},ivs:['w1','w2','w3','w4'].map(id=>({id,st:'nda',at:old}))});
+  S.deals.push({id:'wo',title:'Old deal',stage:'lost',value:1,cur:'USD',stageAt:old,createdAt:old,hist:[],contactId:S.clients[0].id,ivs:[{id:'w1',st:'declined',at:old,dr:{k:'sector',note:'No healthcare',at:old}}]});
+  save();render(true);A['deal-edit']({dataset:{id:'wd'}})},lang);
+await p.waitForTimeout(400);
+await p.selectOption('select[data-c=rz-st][data-p=w1]','declined');await p.waitForTimeout(400);
+const t1=await p.evaluate(()=>({t:$('#toast')?.textContent||'',btn:!!$('#toast button')}));
+ok(t1.btn&&/Hala/.test(t1.t),tag+'decline → toast with "Add the reason"');
+await p.click('#toast button');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>document.querySelectorAll('.dr-r').length===1&&/Hala/.test(document.querySelector('.sheet h2').textContent)),tag+'reason sheet for Hala');
+await p.waitForTimeout(700);await p.addScriptTag({content:AXE});
+let ax=await p.evaluate(async()=>(await axe.run('.sheet',{runOnly:['wcag2a','wcag2aa']})).violations.map(v=>v.id+':'+v.nodes.length));ok(!ax.length,tag+'axe reason sheet '+ax.join());
+await p.click('.dr-r [data-k=price]');await p.click('.dr-r [data-k=size]');ok(await p.evaluate(()=>[...document.querySelectorAll('.dr-r [aria-checked=true]')].map(x=>x.dataset.k).join()==='size'),tag+'one reason at a time');
+await p.fill('.dr-r [data-k=note]','Ticket too small for them');await p.click('.sheet [data-a=dr-save]');await p.waitForTimeout(400);
+const s1=await p.evaluate(()=>({dr:S.deals.find(d=>d.id==='wd').ivs.find(x=>x.id==='w1').dr,open:!!$('#rz-wd'),row:[...document.querySelectorAll('#rz-wd .rz-row small')].map(x=>x.textContent).join('|')}));
+ok(s1.dr?.k==='size'&&s1.dr.note==='Ticket too small for them'&&s1.open,tag+'saved, back on the deal');
+ok(/Ticket too small/.test(s1.row),tag+'reason shown on the declined row');
+await p.evaluate(()=>{A['bs-new']({dataset:{id:'wd'}})});await p.waitForTimeout(300);
+await p.evaluate(()=>{document.querySelectorAll('[data-bs]').forEach(x=>{x.checked=['w2','w3'].includes(x.dataset.bs)});$('#bs-st').value='declined';A['bs-go']({dataset:{id:'wd'}})});
+await p.waitForTimeout(4600);ok(/declined|décliné|رفض/.test(await p.evaluate(()=>$('#toast')?.textContent||'')),tag+'bulk decline → reason prompt');
+await p.click('#toast button');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>[...document.querySelectorAll('.dr-r')].map(x=>x.dataset.dr).sort().join()==='w2,w3'),tag+'sheet with both');
+await p.click('.dr-r[data-dr=w2] [data-k=price]');await p.fill('.dr-r[data-dr=w3] [data-k=note]','Board said no');await p.click('.sheet [data-a=dr-save]');await p.waitForTimeout(400);
+const s2=await p.evaluate(()=>{const d=S.deals.find(d=>d.id==='wd');return{w2:d.ivs.find(x=>x.id==='w2').dr?.k,w3:d.ivs.find(x=>x.id==='w3').dr,sum:$('#rz-wd .dr-s')?.textContent||'',facts:cuFacts(d)}});
+ok(s2.w2==='price'&&s2.w3?.k==='other'&&s2.w3.note==='Board said no',tag+'note alone → Other');
+ok(s2.sum.split('·').length===3,tag+'tracker summary: '+s2.sum);
+ok({fr:/Raisons des refus : /,en:/Why they declined: /,ar:/أسباب الرفض: /}[lang].test(s2.sum),tag+'summary label with the right colon spacing');
+const rl=s2.facts.split('\n').find(l=>/Reasons given/.test(l))||'';ok(/size/.test(rl)&&/price/.test(rl)&&!/Hala|Omar|Rami/.test(rl),tag+'client update: reasons without names');
+ax=await p.evaluate(async()=>(await axe.run('#rz-wd',{runOnly:['wcag2a','wcag2aa']})).violations.map(v=>v.id+':'+v.nodes.length));ok(!ax.length,tag+'axe tracker '+ax.join());
+await p.click('#rz-wd [data-a=dr-open][data-p=w2]');await p.waitForTimeout(300);ok(await p.evaluate(()=>$('.dr-r [data-k=price]').getAttribute('aria-checked')==='true'),tag+'row button reopens with the reason');
+await p.click('.dr-r [data-k=price]');await p.click('.sheet [data-a=dr-save]');await p.waitForTimeout(300);ok(await p.evaluate(()=>!S.deals.find(d=>d.id==='wd').ivs.find(x=>x.id==='w2').dr),tag+'unpicked and no note → reason removed');
+await p.selectOption('select[data-c=rz-st][data-p=w4]','dataroom');await p.waitForTimeout(400);ok(!await p.evaluate(()=>/Add the reason|Ajouter la raison|إضافة السبب/.test($('#toast')?.textContent||'')),tag+'no question for other statuses');
+await p.evaluate(()=>{closeSheet();go('people','w1')});await p.waitForTimeout(500);
+const pr=await p.evaluate(()=>document.querySelector('.dr-p')?.textContent||'');ok(/Palm sale/.test(pr)&&/Old deal/.test(pr)&&/No healthcare/.test(pr),tag+'profile: declined before');
+ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tag+'no horizontal overflow');
+await p.close()}
+ok(!errs.length,'no JS errors '+errs.join(' | '));await b.close()})();

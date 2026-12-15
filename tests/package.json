@@ -1,0 +1,1 @@
+{"name":"mnemo-tests","private":true,"description":"Browser tests for index.html (Playwright is pre-installed in the cloud container; run: npm i && bash run.sh)","dependencies":{"axe-core":"4.10.2"}}
