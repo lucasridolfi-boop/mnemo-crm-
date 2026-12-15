@@ -1,3 +1,4 @@
 node_modules/
 fixtures/*.xlsx
 fixtures/*.csv
+.last-report.pdf
