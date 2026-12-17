@@ -1490,7 +1490,10 @@ function mergePeople(keep,drop){
   for(const d of S.deals){if(String(d.contactId)===did){d.contactId=keep.id;d.contactName=fn(keep)}if(d.by&&String(d.by)===did)d.by=keep.id}
   // both in the same tracker: keep's own row wins, the other only fills a missing amount or offer terms
   for(const d of S.deals)if(d.ivs?.length){const m=new Map;for(const x of d.ivs){if(!x)continue;const id=String(x.id)===did?keep.id:x.id,k=String(id),o=m.get(k);
-    if(!o){m.set(k,{...x,id});continue}const[w,l]=String(x.id)===kid?[{...x,id},o]:[o,x];if(!+w.amt&&+l.amt)w.amt=l.amt;if(!isObj(w.terms)&&isObj(l.terms))w.terms=l.terms;m.set(k,w)}d.ivs=[...m.values()]}
+    if(!o){m.set(k,{...x,id});continue}const[w,l]=String(x.id)===kid?[{...x,id},o]:[o,x];if(!+w.amt&&+l.amt)w.amt=l.amt;if(!isObj(w.terms)&&isObj(l.terms))w.terms=l.terms;for(const f of['ndaEnd','dr','cb','hold','waited','upd','chased','nudged'])if(w[f]==null&&l[f]!=null)w[f]=l[f];
+    {const h=[...(Array.isArray(w.hist)?w.hist:[]),...(Array.isArray(l.hist)?l.hist:[])].filter(isObj),seen=new Set;w.hist=h.filter(y=>{const z=y.st+'|'+y.at;return!seen.has(z)&&seen.add(z)}).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))).slice(-20)}if(Array.isArray(l.adv))w.adv=[...(Array.isArray(w.adv)?w.adv:[]),...l.adv];m.set(k,w)}d.ivs=[...m.values()]}
+  // check-ins after the signing are stored per person
+  for(const d of S.deals)if(isObj(d.pcp)&&d.pcp[did]){d.pcp[kid]={...(isObj(d.pcp[did])?d.pcp[did]:{}),...(isObj(d.pcp[kid])?d.pcp[kid]:{})};delete d.pcp[did]}
   for(const d of S.deals)if(d.team?.length){const m=new Map;for(const x of d.team){const id=String(x.id)===did?keep.id:x.id;if(!m.has(String(id)))m.set(String(id),{...x,id})}d.team=[...m.values()]}
   // advisers on the other side, and the exclusive party, follow the kept record
   for(const d of S.deals){if(isObj(d.excl)&&String(d.excl.id)===did)d.excl.id=keep.id;for(const x of Array.isArray(d.ivs)?d.ivs:[]){if(!x||!Array.isArray(x.adv))continue;const m=new Map;for(const a of x.adv){if(!isObj(a))continue;const id=String(a.id)===did?keep.id:a.id;if(String(id)!==String(x.id)&&!m.has(String(id)))m.set(String(id),{...a,id})}x.adv=[...m.values()]}}
@@ -1623,7 +1626,7 @@ function coHistBlock(o){const rows=coHist(o);if(!rows.length)return'';const s=co
     ${s.adv.length?`<p class="hint">${t('Usual advisers · {x}',{x:s.adv.slice(0,3).map(a=>`<bdi>${esc(fn(person(a.id)))}</bdi> (${esc(avName(a.k))}${a.n>1?' · '+esc(t('{n} processes',{n:a.n})):''})`).join(', ')})}</p>`:''}
     <div class="hy-l">${rows.slice(0,HY_ALL?rows.length:HY_N).map(line).join('')}</div>${rows.length>HY_N?`<button class="btn ghost sm" data-a="hy-all" data-k="${esc(o.name)}" aria-controls="co-hist" aria-expanded="${HY_ALL}">${HY_ALL?t('Show less'):t('Show all {n}',{n:rows.length})}</button>`:''}</div>`}
 A['hy-all']=el=>{HY_ALL=!HY_ALL;const k=normCo(el.dataset.k),o=companies().find(x=>x.k===k),b=$('#co-hist');if(!o||!b)return;b.previousElementSibling?.remove();b.outerHTML=coHistBlock(o)};
-A.company=el=>{
+A.company=el=>{HY_ALL=false;
   const k=normCo(el.dataset.k),o=companies().find(x=>x.k===k);if(!o){toast(t('No one found.'));return}
   const ppl=o.people.slice().sort((a,b)=>strength(b)-strength(a)),ids=new Set(ppl.map(c=>String(c.id)));
   const deals=S.deals.filter(d=>ids.has(String(d.contactId))),open=deals.filter(d=>!['won','lost'].includes(d.stage));
@@ -4151,8 +4154,8 @@ function nxSheet(d,x){const c=person(x.id),s=nxSign(x),own=kycDay(x.ndaEnd),u=nx
   sheet(t('NDA · {name}',{name:fn(c)}),`${s?`<p class="hint">${esc(t('Signed on {d}',{d:fmtDate(s)}))}${nxTerm(d)?' · '+esc(t('{n} months',{n:nxTerm(d)})):''}</p>`:''}<label class="field" style="margin-top:10px"><span>${t('Expires on')}</span><input class="input" type="date" id="nx-d" value="${esc(u)}"></label>${u&&ofDays(u)<0&&nxActive(d,x)?`<p class="tm-warn" role="status">${ic('stop',14)}${esc(t('Expired: share nothing more until the NDA is renewed.'))}</p>`:''}
     <div class="sheet-f">${own?`<button class="btn" data-a="nx-reset" data-id="${esc(d.id)}" data-p="${esc(x.id)}">${t('Use the process term')}</button>`:''}<button class="btn" data-a="nx-back" data-id="${esc(d.id)}">${t('Cancel')}</button><button class="btn primary" data-a="nx-save" data-id="${esc(d.id)}" data-p="${esc(x.id)}">${t('Save')}</button></div>`)}
 const nxFind=el=>{const d=rzDeal(el),x=d&&ivsOf(d).find(y=>String(y.id)===String(el.dataset.p));return x?{d,x}:null};
-A['nx-open']=el=>{const o=nxFind(el);if(o)nxSheet(o.d,o.x)};
-A['nx-back']=el=>{const d=rzDeal(el);if(d)A['fn-open']({dataset:{id:String(d.id)}})};
+let NX_TODAY=false;A['nx-open']=el=>{const o=nxFind(el);if(!o)return;NX_TODAY=!!el.closest&&!el.closest('.sheet');nxSheet(o.d,o.x)};
+A['nx-back']=el=>{if(NX_TODAY){NX_TODAY=false;closeSheet();render();return}const d=rzDeal(el);if(d)A['fn-open']({dataset:{id:String(d.id)}})};
 A['nx-save']=el=>{const o=nxFind(el);if(!o)return;const v=kycDay($('#nx-d')?.value);const s=nxSign(o.x);if(v&&s&&v<=s){toast(t('The expiry must be after the signature.'));return}
   if(v&&v!==(()=>{const z=o.x.ndaEnd;delete o.x.ndaEnd;const r=nxEnd(o.d,o.x);if(z!==undefined)o.x.ndaEnd=z;return r})())o.x.ndaEnd=v;else delete o.x.ndaEnd;save();toast(v?t('NDA expiry saved'):t('NDA expiry removed'));A['nx-back'](el)};
 A['nx-reset']=el=>{const o=nxFind(el);if(!o)return;delete o.x.ndaEnd;save();A['nx-back'](el)};
