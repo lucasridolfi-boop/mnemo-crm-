@@ -401,6 +401,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;b
 .dc-r{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;flex-wrap:wrap}.dc-m{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}.dc-r.dr .dc-m>b{color:var(--text2);font-weight:500}.dc-a{display:flex;gap:4px;align-items:center;flex:none;max-width:100%}.dc-seg{flex-wrap:wrap}.dc-seg button{font-size:12px;padding:4px 8px}.dc-add{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-top:14px}.dc-add textarea{grid-column:1/-1;min-height:60px;order:-1}@media (max-width:520px){.dc-add{grid-template-columns:1fr 1fr}.dc-add button{grid-column:1/-1}}
 .bm-b{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--fill)}.bm-b h5{margin:0 0 6px}.bm-r{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:3px 0;font-size:13px}.bm-r>span{color:var(--text2)}.bm-r b{font-variant-numeric:tabular-nums}.bm-r small{color:var(--text3);text-align:end}.bm-r.slow b{color:var(--orange)}
 .av-r{display:flex;gap:8px;align-items:center;padding:8px 12px}.av-r .row-main{flex:1;min-width:0}.av-r .select{width:auto;max-width:44%;padding:6px 8px;font-size:13px}.av-add{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:6px}@media (max-width:640px){.av-add{grid-template-columns:1fr 1fr}.av-add #av-q{grid-column:1/-1}}.av-p b{color:var(--text)}a.av-p{text-decoration:none}.av-l{font-size:inherit;padding:0;color:var(--accent)}
+.hy-k{margin:0 0 8px}.hy .hint{margin:4px 2px}.hy-l{margin-top:6px}.hy-r{width:100%;padding:10px 8px;border-radius:12px}.hy-r .row-main>span{white-space:normal}.hy-who{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.hy-r .chip{flex-shrink:0;max-width:45%;white-space:normal;height:auto;min-height:26px;text-align:center}
 @media (max-width:860px){.map-zoom{bottom:16px;inset-inline-start:12px}.mapv .map-box{inset-inline:12px;top:12px;max-width:none;padding:12px 14px}.mapv .map-box h1{font-size:22px}.mapv .map-box p{display:none}}
 /* ── Last contact tiles, reminders ── */
 .touch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -764,6 +765,7 @@ function sampleData(){
 
 // ═══ i18n — English strings are the keys; missing entries fall back to English ═══
 const L={fr:{
+'In progress':'En cours','Closed':'Terminé','offered {x}':'a offert {x}','answered the same day':'a répondu le jour même','answered in 1 day':'a répondu en 1 jour','answered in {n} days':'a répondu en {n} jours','As a buyer or investor':'Comme acheteur ou investisseur','Declined 1 process':'A décliné 1 process','Declined {n} processes':'A décliné {n} process','Usually answers a first approach in {n} days':'Répond d\'habitude à une première approche en {n} jours','Usual advisers · {x}':'Conseils habituels · {x}','Processes':'Process','Won it':'Retenu',
 'This week':'Cette semaine','Next 14 days':'14 prochains jours','Weekly review':'Revue de la semaine','Open mandates':'Mandats ouverts','Moved this week':'Ont bougé cette semaine','Dates missed':'Dates manquées','Quiet this week':'Calmes cette semaine','No open mandate yet.':'Aucun mandat ouvert pour l’instant.',
 'Name, or a new person':'Nom, ou une nouvelle personne',
 'advised by {name}':'conseillé par {name}','Advisers':'Conseils','Advisers of {name}':'Conseils de {name}','Their lawyers, bankers or auditors on this deal. You will find them again on the next deals.':'Leurs avocats, banquiers ou auditeurs sur ce deal. Vous les retrouverez sur les prochains.','Advised them before':'Les ont déjà conseillés','Add an adviser':'Ajouter un conseil','Firm (for a new person)':'Cabinet (pour une nouvelle personne)','They cannot advise themselves.':'Une partie ne peut pas être son propre conseil.','Already listed.':'Déjà dans la liste.','{name} added to Mnemo and to the advisers':'{name} ajouté à Mnemo et aux conseils','Adviser added':'Conseil ajouté','Adviser removed':'Conseil retiré','Advisers on the other side':'Conseils de l’autre côté','No adviser yet':'Aucun conseil pour l’instant','Advised {name}':'A conseillé {name}','Advised by {name}':'Conseillé par {name}','Legal counsel':'Avocat','Financial adviser':'Conseil financier','Accountant or auditor':'Expert-comptable ou auditeur','Tax adviser':'Conseil fiscal','Other adviser':'Autre conseil',
@@ -808,6 +810,7 @@ const L={fr:{
 'Project':'Projet','Target':'Objectif','Next step':'Prochaine étape','Where we met':'Lieu de rencontre','Phone':'Téléphone','First name':'Prénom','Last name':'Nom','Role':'Poste','Company':'Société',
 'Record a voice note':'Enregistrer une note vocale','Add a note':'Ajouter une note','Open the relationship map':'Ouvrir la carte des relations','Import LinkedIn connections':'Importer les relations LinkedIn','Recent':'Récents','Actions':'Actions','Ask Mnemo':'Demander à Mnemo','Circles':'Cercles','Companies':'Sociétés'
 },ar:{
+'In progress':'جارٍ','Closed':'منتهٍ','offered {x}':'عرض {x}','answered the same day':'ردّ في اليوم نفسه','answered in 1 day':'ردّ خلال يوم واحد','answered in {n} days':'ردّ خلال {n} يوم','As a buyer or investor':'كمشترٍ أو مستثمر','Declined 1 process':'اعتذر عن مسار واحد','Declined {n} processes':'اعتذر عن {n} مسارات','Usually answers a first approach in {n} days':'يردّ عادةً على التواصل الأول خلال {n} يوم','Usual advisers · {x}':'المستشارون المعتادون · {x}','Processes':'المسارات','Won it':'فاز بها',
 'This week':'هذا الأسبوع','Next 14 days':'الأيام الـ14 القادمة','Weekly review':'المراجعة الأسبوعية','Open mandates':'التفويضات المفتوحة','Moved this week':'تحركت هذا الأسبوع','Dates missed':'مواعيد فائتة','Quiet this week':'هادئة هذا الأسبوع','No open mandate yet.':'لا يوجد تفويض مفتوح بعد.',
 'Name, or a new person':'الاسم أو شخص جديد',
 'advised by {name}':'بإشراف {name}','Advisers':'المستشارون','Advisers of {name}':'مستشارو {name}','Their lawyers, bankers or auditors on this deal. You will find them again on the next deals.':'محاموهم أو مصرفيوهم أو مدققوهم في هذه الصفقة. ستجدهم مجددًا في الصفقات القادمة.','Advised them before':'سبق أن قدّموا لهم المشورة','Add an adviser':'إضافة مستشار','Firm (for a new person)':'المكتب (لشخص جديد)','They cannot advise themselves.':'لا يمكن للطرف أن يكون مستشار نفسه.','Already listed.':'موجود بالفعل.','{name} added to Mnemo and to the advisers':'أُضيف {name} إلى Mnemo وإلى المستشارين','Adviser added':'أُضيف المستشار','Adviser removed':'أُزيل المستشار','Advisers on the other side':'مستشارو الطرف الآخر','No adviser yet':'لا يوجد مستشار بعد','Advised {name}':'قدّم المشورة إلى {name}','Advised by {name}':'بمشورة {name}','Legal counsel':'مستشار قانوني','Financial adviser':'مستشار مالي','Accountant or auditor':'محاسب أو مدقق','Tax adviser':'مستشار ضريبي','Other adviser':'مستشار آخر',
@@ -1559,6 +1562,35 @@ A['co-note-cancel']=el=>{$('#co-note').outerHTML=coNoteBlock(el.dataset.k)};
 A['co-note-save']=el=>{const name=el.dataset.k,k=normCo(name),v=($('#co-note-t')?.value||'').trim();if(!k)return;
   if(v)S.cos[k]={name:String(name).trim(),note:v.slice(0,2000),at:new Date().toISOString()};else if(S.cos[k]?.sample)delete S.cos[k];else S.cos[k]={name:String(name).trim(),del:1,at:new Date().toISOString()};
   save();$('#co-note').outerHTML=coNoteBlock(name);toast(v?t('Company context saved'):t('Company context removed'))};
+// ── How this house behaves as a buyer / investor (Affinity-style): every process where its people sat in a tracker — how far
+// it went, what it offered, why it declined, who advised it and how fast it answered the first approach.
+const ivResp=x=>{const h=(Array.isArray(x?.hist)?x.hist:[]).filter(y=>isObj(y)&&isoDay(y.at)).slice().sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  const i=h.findIndex(y=>['contacted','ndasent'].includes(y.st));if(i<0)return null;const j=h.findIndex((y,k)=>k>i&&!['contacted','ndasent'].includes(y.st));if(j<0)return null;
+  const n=Math.round((Date.parse(isoDay(h[j].at)+'T00:00:00Z')-Date.parse(isoDay(h[i].at)+'T00:00:00Z'))/864e5);return n>=0?n:null};
+function coHist(o){const ids=new Set(o.people.map(c=>String(c.id))),rows=[];
+  for(const d of S.deals){if(!isObj(d))continue;const l=ivsOf(d).filter(x=>ids.has(String(x.id)));if(!l.length)continue;
+    const reach=Math.max(...l.map(fnReach)),dec=l.every(x=>x.st==='declined'),r=dec?l.map(drOf).find(Boolean)||null:null;
+    const off=Math.max(0,...l.filter(x=>fnReach(x)>=3).map(x=>+x.amt||0)),adv=new Map;l.forEach(x=>avOf(x).forEach(a=>{if(!adv.has(String(a.id)))adv.set(String(a.id),a)}));
+    const resp=l.map(ivResp).filter(v=>v!=null),e=isObj(d.excl)?d.excl:null,excl=!!(e&&ids.has(String(e.id))&&!dec);
+    const first=l.map(x=>isoDay((Array.isArray(x.hist)&&x.hist[0]?.at)||x.at)).filter(Boolean).sort()[0]||'';
+    rows.push({d,l,reach,off,dec,r,adv:[...adv.values()],resp:resp.length?Math.min(...resp):null,excl,won:excl&&d.stage==='won',open:!['won','lost'].includes(d.stage),first})}
+  return rows.sort((a,b)=>b.first.localeCompare(a.first)||String(a.d.title||'').localeCompare(String(b.d.title||'')))}
+function coHistSum(rows){const n=k=>rows.filter(o=>o.reach>=k).length,dr={},av={};
+  rows.forEach(o=>{if(o.dec&&o.r)dr[o.r.k]=(dr[o.r.k]||0)+1;o.adv.forEach(a=>{const k=String(a.id);(av[k]=av[k]||{id:k,k:a.k,n:0}).n++})});
+  return{n:rows.length,nda:n(1),dr:n(2),off:n(3),won:rows.filter(o=>o.won).length,dec:rows.filter(o=>o.dec).length,why:Object.entries(dr).sort((a,b)=>b[1]-a[1]),
+    resp:median(rows.map(o=>o.resp).filter(v=>v!=null)),adv:Object.values(av).sort((a,b)=>b.n-a.n)}}
+const HY_N=8;let HY_ALL=false;
+function coHistBlock(o){const rows=coHist(o);if(!rows.length)return'';const s=coHistSum(rows),pc=v=>s.n?Math.round(v/s.n*100):0;
+  const kpi=(v,l,p)=>`<div><b><bdi>${v}</bdi></b><span>${t(l)}${p!=null&&s.n>1?` · <bdi>${p}%</bdi>`:''}</span></div>`;
+  const line=o=>{const d=o.d,st=o.dec?t('Declined')+(o.r?' · '+drName(o.r.k):''):t(['Contacted','NDA signed','Data room','Offer'][o.reach]);
+    const sub=[o.first?fmtDate(o.first):'',o.open?t('In progress'):t('Closed'),o.off?t('offered {x}',{x:money(o.off,dcur(d))}):'',o.resp!=null?(o.resp===0?t('answered the same day'):o.resp===1?t('answered in 1 day'):t('answered in {n} days',{n:o.resp})):'',o.adv.length?t('advised by {name}',{name:o.adv.map(a=>fn(person(a.id))).join(', ')}):''].filter(Boolean);
+    return`<button class="hov vel-sd hy-r" data-a="fn-open" data-id="${esc(d.id)}"><span class="row-main"><b dir="auto">${esc(d.title||'—')}</b><span>${sub.map(v=>'<bdi>'+esc(v)+'</bdi>').join(' · ')}<small class="hy-who">${o.l.map(x=>esc(fn(person(x.id)))).join(', ')}</small></span></span><span class="chip ${o.won?'green':o.dec?'':o.reach>=3?'green':'accent'}">${o.won?esc(t('Won it')):esc(st)}</span></button>`};
+  return`<h5>${t('As a buyer or investor')}</h5><div class="card hy" id="co-hist"><div class="co-stats hy-k">${kpi(s.n,'Processes')}${kpi(s.dr,'Data room',pc(s.dr))}${kpi(s.off,'Offers',pc(s.off))}</div>
+    ${s.dec?`<p class="hint">${esc(s.dec===1?t('Declined 1 process'):t('Declined {n} processes',{n:s.dec}))}${s.why.length?' · '+s.why.map(([k,n])=>esc(drName(k))+' <bdi>'+n+'</bdi>').join(' · '):''}</p>`:''}
+    ${s.resp!=null?`<p class="hint">${esc(t('Usually answers a first approach in {n} days',{n:Math.round(s.resp)}))}</p>`:''}
+    ${s.adv.length?`<p class="hint">${t('Usual advisers · {x}',{x:s.adv.slice(0,3).map(a=>`<bdi>${esc(fn(person(a.id)))}</bdi> (${esc(avName(a.k))}${a.n>1?' · '+esc(t('{n} processes',{n:a.n})):''})`).join(', ')})}</p>`:''}
+    <div class="hy-l">${rows.slice(0,HY_ALL?rows.length:HY_N).map(line).join('')}</div>${rows.length>HY_N?`<button class="btn ghost sm" data-a="hy-all" data-k="${esc(o.name)}" aria-controls="co-hist" aria-expanded="${HY_ALL}">${HY_ALL?t('Show less'):t('Show all {n}',{n:rows.length})}</button>`:''}</div>`}
+A['hy-all']=el=>{HY_ALL=!HY_ALL;const k=normCo(el.dataset.k),o=companies().find(x=>x.k===k),b=$('#co-hist');if(!o||!b)return;b.previousElementSibling?.remove();b.outerHTML=coHistBlock(o)};
 A.company=el=>{
   const k=normCo(el.dataset.k),o=companies().find(x=>x.k===k);if(!o){toast(t('No one found.'));return}
   const ppl=o.people.slice().sort((a,b)=>strength(b)-strength(a)),ids=new Set(ppl.map(c=>String(c.id)));
@@ -1576,6 +1608,7 @@ A.company=el=>{
     ${last?`<p class="hint">${t('Last exchange')}: ${esc(last.e.title||t(KINDS[last.e.kind]))} · ${esc(fn(last.c))} · ${esc(rel(last.e.date))}</p>`:''}
     ${ppl.length?`<h5>${t('People')}</h5><div class="card rows">${ppl.map(row).join('')}</div>`:''}
     ${deals.length?`<h5>${t('Deals')}</h5><div class="co-deals">${deals.map(d=>dealCard(d)).join('')}</div>`:''}
+    ${coHistBlock(o)}
     ${tasks.length?`<h5>${t('Follow-ups')}</h5><div class="card rows">${tasks.map(o=>taskRow(o.c,o.x)).join('')}</div>`:''}
     ${ev.length?`<h5>${t('Recent memory')}</h5>${ev.map(o=>`<div class="deal-ev"><span class="tl-ic">${ic(o.e.kind,14)}</span><div><b>${esc(o.e.title||t(KINDS[o.e.kind]))} · ${esc(fn(o.c))}</b><span>${esc(fmtDate(o.e.date))}${o.e.sum?' · '+esc(o.e.sum.slice(0,140)):''}</span></div></div>`).join('')}`:''}
     ${o.li.length?`<h5>${t('Not in Mnemo yet')} · ${o.li.length}</h5><div class="co-li">${o.li.slice(0,30).map(x=>`<div><b>${esc((x.f+' '+x.l).trim())}</b><span>${esc(x.pos||'')}${isAb(x)?' · '+t('Phone contact'):' · LinkedIn'}</span></div>`).join('')}${o.li.length>30?`<p class="hint">+${o.li.length-30}</p>`:''}</div>`:''}`,'wide');
