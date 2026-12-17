@@ -402,6 +402,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;b
 .bm-b{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--fill)}.bm-b h5{margin:0 0 6px}.bm-r{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:3px 0;font-size:13px}.bm-r>span{color:var(--text2)}.bm-r b{font-variant-numeric:tabular-nums}.bm-r small{color:var(--text3);text-align:end}.bm-r.slow b{color:var(--orange)}
 .av-r{display:flex;gap:8px;align-items:center;padding:8px 12px}.av-r .row-main{flex:1;min-width:0}.av-r .select{width:auto;max-width:44%;padding:6px 8px;font-size:13px}.av-add{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:6px}@media (max-width:640px){.av-add{grid-template-columns:1fr 1fr}.av-add #av-q{grid-column:1/-1}}.av-p b{color:var(--text)}a.av-p{text-decoration:none}.av-l{font-size:inherit;padding:0;color:var(--accent)}
 .hy-k{margin:0 0 8px}.hy .hint{margin:4px 2px}.hy-l{margin-top:6px}.hy-r{width:100%;padding:10px 8px;border-radius:12px}.hy-r .row-main>span{white-space:normal}.hy-who{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.hy-r .chip{flex-shrink:0;max-width:45%;white-space:normal;height:auto;min-height:26px;text-align:center}
+.ap-l{margin-top:10px}.ap-l svg{vertical-align:-2px;color:var(--accent)}.ap-w{margin-top:6px}
 @media (max-width:860px){.map-zoom{bottom:16px;inset-inline-start:12px}.mapv .map-box{inset-inline:12px;top:12px;max-width:none;padding:12px 14px}.mapv .map-box h1{font-size:22px}.mapv .map-box p{display:none}}
 /* ── Last contact tiles, reminders ── */
 .touch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -765,6 +766,7 @@ function sampleData(){
 
 // ═══ i18n — English strings are the keys; missing entries fall back to English ═══
 const L={fr:{
+'{x} not in the profile':'{x} absent du profil','declined {x} for the sector':'a refusé {x} pour le secteur','offers around {x}, outside the ticket':'offres autour de {x}, hors du ticket','went far in {x}':'est allé loin en {x}','offers around {x}':'offres autour de {x}','turned down {x}':'a écarté {x}','Learned from 1 process':'Appris d\'1 process','Learned from {n} processes':'Appris de {n} process','Their record differs from this profile · {x}':'Son historique contredit ce profil · {x}','Went far on a {x} deal':'Est allé loin sur un deal {x}','Went far on {n} {x} deals':'Est allé loin sur {n} deals {x}','Went far on a deal in {x}':'Est allé loin sur un deal en {x}','Offered about {x} before':'A déjà offert environ {x}','Declined {x} before':'A déjà refusé {x}',
 'In progress':'En cours','Closed':'Terminé','offered {x}':'a offert {x}','answered the same day':'a répondu le jour même','answered in 1 day':'a répondu en 1 jour','answered in {n} days':'a répondu en {n} jours','As a buyer or investor':'Comme acheteur ou investisseur','Declined 1 process':'A décliné 1 process','Declined {n} processes':'A décliné {n} process','Usually answers a first approach in {n} days':'Répond d\'habitude à une première approche en {n} jours','Usual advisers · {x}':'Conseils habituels · {x}','Processes':'Process','Won it':'Retenu',
 'This week':'Cette semaine','Next 14 days':'14 prochains jours','Weekly review':'Revue de la semaine','Open mandates':'Mandats ouverts','Moved this week':'Ont bougé cette semaine','Dates missed':'Dates manquées','Quiet this week':'Calmes cette semaine','No open mandate yet.':'Aucun mandat ouvert pour l’instant.',
 'Name, or a new person':'Nom, ou une nouvelle personne',
@@ -810,6 +812,7 @@ const L={fr:{
 'Project':'Projet','Target':'Objectif','Next step':'Prochaine étape','Where we met':'Lieu de rencontre','Phone':'Téléphone','First name':'Prénom','Last name':'Nom','Role':'Poste','Company':'Société',
 'Record a voice note':'Enregistrer une note vocale','Add a note':'Ajouter une note','Open the relationship map':'Ouvrir la carte des relations','Import LinkedIn connections':'Importer les relations LinkedIn','Recent':'Récents','Actions':'Actions','Ask Mnemo':'Demander à Mnemo','Circles':'Cercles','Companies':'Sociétés'
 },ar:{
+'{x} not in the profile':'{x} غير موجود في الملف','declined {x} for the sector':'رفض {x} بسبب القطاع','offers around {x}, outside the ticket':'عروض بحدود {x}، خارج حجم الاستثمار','went far in {x}':'تقدّم بعيدًا في {x}','offers around {x}':'عروض بحدود {x}','turned down {x}':'استبعد {x}','Learned from 1 process':'مستخلص من مسار واحد','Learned from {n} processes':'مستخلص من {n} مسارات','Their record differs from this profile · {x}':'سجلّه يخالف هذا الملف · {x}','Went far on a {x} deal':'تقدّم بعيدًا في صفقة {x}','Went far on {n} {x} deals':'تقدّم بعيدًا في {n} صفقات {x}','Went far on a deal in {x}':'تقدّم بعيدًا في صفقة في {x}','Offered about {x} before':'عرض سابقًا نحو {x}','Declined {x} before':'رفض {x} سابقًا',
 'In progress':'جارٍ','Closed':'منتهٍ','offered {x}':'عرض {x}','answered the same day':'ردّ في اليوم نفسه','answered in 1 day':'ردّ خلال يوم واحد','answered in {n} days':'ردّ خلال {n} يوم','As a buyer or investor':'كمشترٍ أو مستثمر','Declined 1 process':'اعتذر عن مسار واحد','Declined {n} processes':'اعتذر عن {n} مسارات','Usually answers a first approach in {n} days':'يردّ عادةً على التواصل الأول خلال {n} يوم','Usual advisers · {x}':'المستشارون المعتادون · {x}','Processes':'المسارات','Won it':'فاز بها',
 'This week':'هذا الأسبوع','Next 14 days':'الأيام الـ14 القادمة','Weekly review':'المراجعة الأسبوعية','Open mandates':'التفويضات المفتوحة','Moved this week':'تحركت هذا الأسبوع','Dates missed':'مواعيد فائتة','Quiet this week':'هادئة هذا الأسبوع','No open mandate yet.':'لا يوجد تفويض مفتوح بعد.',
 'Name, or a new person':'الاسم أو شخص جديد',
@@ -1209,10 +1212,32 @@ A['kyc-save']=el=>{const c=person(el.dataset.id);if(!c)return;const at=kycDay($(
   if(!at){toast(t('Enter the date the KYC was done.'));return}if(exp&&exp<=at){toast(t('The expiry must be after the KYC date.'));return}
   kycSet(c,at,exp);save();closeSheet();render();toast(t('KYC recorded until {d}',{d:fmtDate(c.kyc.exp)}))};
 A['kyc-clear']=el=>{const c=person(el.dataset.id);if(!c)return;const old=c.kyc;delete c.kyc;save();closeSheet();render();toast(t('KYC removed'),{label:t('Undo'),run:()=>{c.kyc=old;save();render()}})};
+// ── Learned appetite (revealed preferences): what a buyer / investor actually did on past processes — sectors and geographies
+// where they reached the data room or an offer, the tickets they offered, and the sectors / geographies they turned down for
+// that very reason. Ranks "Who to invite?" and flags a declared investor profile that the record contradicts.
+const apIdx=()=>{const m=new Map;for(const d of S.deals){if(!isObj(d)||!Array.isArray(d.ivs))continue;const seen=new Set;for(const x of d.ivs){if(!isObj(x))continue;const k=String(x.id);if(seen.has(k))continue;seen.add(k);if(!m.has(k))m.set(k,[]);m.get(k).push([d,x])}}return m};
+function apOf(c,skip,idx){const r={sec:{},geo:{},nsec:{},ngeo:{},tix:[],n:0,med:null};if(!c)return r;
+  for(const[d,x]of(idx||apIdx()).get(String(c.id))||[]){if(d===skip)continue;r.n++;
+    const s=typeof d.sector==='string'?d.sector.trim():'',g=typeof d.geo==='string'?d.geo.trim():'',k=fnReach(x),dr=x.st==='declined'?drOf(x):null;
+    if(k>=2&&!(dr&&['sector','geo'].includes(dr.k))){if(s)r.sec[s]=(r.sec[s]||0)+1;if(g)r.geo[g]=(r.geo[g]||0)+1}
+    if(k>=3&&+x.amt>0)r.tix.push(conv(+x.amt,dcur(d)));
+    if(dr?.k==='sector'&&s)r.nsec[s]=(r.nsec[s]||0)+1;if(dr?.k==='geo'&&g)r.ngeo[g]=(r.ngeo[g]||0)+1}
+  r.med=median(r.tix);return r}
+const apHit=(m,v)=>v?Object.entries(m).filter(([k])=>norm(k)===norm(v)).reduce((s,[,n])=>s+n,0):0;
+const apList=m=>Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,n])=>t(k)+(n>1?' ×'+n:''));
+function apDiff(c,ap){const v=invOf(c),out=[];if(!invHas(c)||!ap.n)return out;const ds=invTags(c,'sectors');
+  if(ds.length)Object.keys(ap.sec).filter(k=>!ds.includes(norm(k))).forEach(k=>out.push(t('{x} not in the profile',{x:t(k)})));
+  Object.keys(ap.nsec).filter(k=>ds.includes(norm(k))).forEach(k=>out.push(t('declined {x} for the sector',{x:t(k)})));
+  if(ap.med&&(+v.min||+v.max)){const lo=conv(+v.min||0,invCur(v)),hi=+v.max?conv(+v.max,invCur(v)):Infinity;if(ap.med<lo*.5||ap.med>hi*1.5)out.push(t('offers around {x}, outside the ticket',{x:money(ap.med)}))}
+  return out}
+function apLine(c){const ap=apOf(c);if(!ap.n)return'';const sec=apList(ap.sec),geo=apList(ap.geo),neg=[...apList(ap.nsec),...apList(ap.ngeo)],parts=[];
+  if(sec.length||geo.length)parts.push(t('went far in {x}',{x:[...sec,...geo].join(', ')}));if(ap.med)parts.push(t('offers around {x}',{x:money(ap.med)}));if(neg.length)parts.push(t('turned down {x}',{x:neg.join(', ')}));
+  if(!parts.length)return'';const df=apDiff(c,ap);
+  return`<p class="hint ap-l">${ic('spark',13)} ${esc(ap.n===1?t('Learned from 1 process'):t('Learned from {n} processes',{n:ap.n}))} · ${parts.map(x=>'<bdi>'+esc(x)+'</bdi>').join(' · ')}</p>${df.length?`<p class="tm-warn ap-w" role="status">${ic('stop',14)}${esc(t('Their record differs from this profile · {x}',{x:df.join(', ')}))}</p>`:''}`}
 const drLine=c=>{const l=drPast(c);return l.length?`<p class="hint dr-p">${t('Declined before: {x}',{x:''})}${l.slice(0,5).map(o=>`<bdi>${esc(o.d.title||'—')}</bdi>${o.r?' ('+esc(drName(o.r.k))+(o.r.note?' — '+esc(o.r.note.slice(0,80)):'')+')':''}`).join(' · ')}${l.length>5?' …':''}</p>`:''};
 function invBlock(c){const v=invOf(c),has=invHas(c),notes=events(c).some(e=>(e.text||e.sum||'').length>20);
   const chips=(k)=>invArr(v,k).map(x=>`<span class="chip">${esc(t(x))}</span>`).join('');
-  return`<section class="section" style="margin-top:36px"><div class="section-h"><h2>${t('Investor profile')}</h2>${has?`<button class="btn ghost sm" data-a="inv-edit" data-id="${c.id}">${t('Edit')}</button>`:''}</div>${has?`<div class="card inv">${ticketLabel(v)?`<div><small>${t('Ticket')}</small><p><bdi>${esc(ticketLabel(v))}</bdi></p></div>`:''}${[['sectors','Sectors'],['geos','Geographies'],['stages','Investment stages']].filter(([k])=>invArr(v,k).length).map(([k,l])=>`<div><small>${t(l)}</small><div class="chips">${chips(k)}</div></div>`).join('')}</div>`:`<div class="inv-empty"><p class="hint">${t('Ticket size, sectors and geographies, to know who to call for a deal.')}</p><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="inv-edit" data-id="${c.id}">${ic('plus',14)}${t('Add')}</button>${notes?`<button class="btn sm" data-a="inv-ai" data-id="${c.id}">${ic('spark',14)}${t('Fill from my notes')}</button>`:''}</span></div>`}${drLine(c)}</section>`}
+  return`<section class="section" style="margin-top:36px"><div class="section-h"><h2>${t('Investor profile')}</h2>${has?`<button class="btn ghost sm" data-a="inv-edit" data-id="${c.id}">${t('Edit')}</button>`:''}</div>${has?`<div class="card inv">${ticketLabel(v)?`<div><small>${t('Ticket')}</small><p><bdi>${esc(ticketLabel(v))}</bdi></p></div>`:''}${[['sectors','Sectors'],['geos','Geographies'],['stages','Investment stages']].filter(([k])=>invArr(v,k).length).map(([k,l])=>`<div><small>${t(l)}</small><div class="chips">${chips(k)}</div></div>`).join('')}</div>`:`<div class="inv-empty"><p class="hint">${t('Ticket size, sectors and geographies, to know who to call for a deal.')}</p><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="inv-edit" data-id="${c.id}">${ic('plus',14)}${t('Add')}</button>${notes?`<button class="btn sm" data-a="inv-ai" data-id="${c.id}">${ic('spark',14)}${t('Fill from my notes')}</button>`:''}</span></div>`}${apLine(c)}${drLine(c)}</section>`}
 const INV_ED={id:'',v:null,ai:false};
 A['inv-edit']=el=>{const c=person(el.dataset.id);if(!c)return;if(!el.keep){INV_ED.id=c.id;INV_ED.ai=false;INV_ED.v=JSON.parse(JSON.stringify(invOf(c)||{}))}const v=INV_ED.v;
   const group=(k,l)=>`<h5 style="margin:14px 0 8px">${t(l)}</h5><div class="chips inv-g" role="group" aria-label="${t(l)}">${[...new Set([...invAll(k),...invArr(v,k)])].map(x=>{const on=invArr(v,k).includes(x);return`<button class="chip ${on?'accent':''}" data-a="inv-chip" data-g="${k}" data-v="${esc(x)}" aria-pressed="${on}">${esc(t(x))}</button>`}).join('')}</div><input class="input inv-other" id="inv-o-${k}" placeholder="${t('Other (comma-separated)')}" aria-label="${t(l)} — ${t('Other (comma-separated)')}">`;
@@ -3582,14 +3607,18 @@ A['fn-open']=el=>{const d=rzDeal(el);if(!d)return;A['deal-edit']({dataset:{id:St
 // ── Who to invite on a deal: investors of Mnemo ranked by fit (ticket, sector, geography), past co-investments and relationship
 const GEO_UP={'UAE':['GCC','MENA'],'Saudi Arabia':['GCC','MENA'],'Qatar':['GCC','MENA'],'Kuwait':['GCC','MENA'],'Egypt':['MENA','Africa'],'GCC':['MENA'],'UK':['Europe'],'India':['Asia']};
 const geoMatch=(inv,g)=>{if(!g)return'';const l=inv.map(norm),wide=[g,...(GEO_UP[g]||[])].map(norm);return l.some(x=>wide.includes(x))?'yes':l.includes('global')?'global':''};
-function inviteFor(d){const amt=dv(d),inTeam=new Set([String(d.contactId),...teamOf(d).map(x=>String(x.id)),...ivsOf(d).map(x=>String(x.id))]);
+function inviteFor(d){const api=apIdx(),amt=dv(d),inTeam=new Set([String(d.contactId),...teamOf(d).map(x=>String(x.id)),...ivsOf(d).map(x=>String(x.id))]);
   return S.clients.filter(c=>!inTeam.has(String(c.id))).map(c=>{const v=invOf(c),why=[];let sc=0;
     const co=S.deals.filter(x=>x!==d&&teamOf(x).some(y=>String(y.id)===String(c.id)&&y.role==='coinv')).length;
     if(v){if(amt&&invFits(c,amt)){sc+=30;why.push(t('Ticket {x}',{x:ticketLabel(v)}))}else if(amt&&+v.min&&conv(+v.min,invCur(v))<=amt){sc+=15;why.push(t('Can take part ({x})',{x:ticketLabel(v)}))}
       if(d.sector&&invTags(c,'sectors').includes(norm(d.sector))){sc+=30;why.push(t(d.sector))}
       const g=geoMatch(invArr(v,'geos'),d.geo);if(g==='yes'){sc+=20;why.push(t(invArr(v,'geos').find(x=>[d.geo,...(GEO_UP[d.geo]||[])].map(norm).includes(norm(x)))||d.geo))}else if(g==='global'){sc+=10;why.push(t('Global'))}}
     if(co){sc+=Math.min(20,co*10);why.push(co===1?t('Co-invested once'):t('Co-invested {n}×',{n:co}))}
-    if(!sc)return null;const st=strength(c);sc+=Math.round(st/5);if(st>=60)why.push(t('Strong relationship'));
+    const ap=apOf(c,d,api);if(ap.n){const ps=apHit(ap.sec,d.sector),pg=apHit(ap.geo,d.geo),ns=apHit(ap.nsec,d.sector),ng=apHit(ap.ngeo,d.geo);
+      if(ps){sc+=Math.min(40,ps*20);why.push(ps===1?t('Went far on a {x} deal',{x:t(d.sector)}):t('Went far on {n} {x} deals',{n:ps,x:t(d.sector)}))}else if(pg){sc+=10;why.push(t('Went far on a deal in {x}',{x:t(d.geo)}))}
+      if(ap.med&&amt&&amt>=ap.med/3&&amt<=ap.med*3){sc+=10;why.push(t('Offered about {x} before',{x:money(ap.med)}))}
+      if(ns){sc-=40;why.push(t('Declined {x} before',{x:t(d.sector)}))}if(ng){sc-=20;why.push(t('Declined {x} before',{x:t(d.geo)}))}}
+    if(sc<=0)return null;const st=strength(c);sc+=Math.round(st/5);if(st>=60)why.push(t('Strong relationship'));
     return{c,sc,why}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,8)}
 A['who-inv']=el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id));if(!d)return;const l=inviteFor(d),inv=d.invited||{};
   sheet(t('Who to invite on {deal}?',{deal:d.title}),`${!d.sector||!d.geo?`<p class="hint" style="margin-bottom:10px">${t('Tip: give the deal a sector and a geography for better matches.')}</p>`:''}
