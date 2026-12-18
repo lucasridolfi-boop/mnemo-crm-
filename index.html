@@ -540,7 +540,11 @@ const dcur=d=>d.cur||S.cfg.cur||'USD';
 const conv=(v,from,to=S.cfg.cur||'USD')=>{const r=rates();return from===to?(Number(v)||0):(Number(v)||0)/(r[from]||1)*(r[to]||1)};
 const dv=d=>conv(d.value,dcur(d));
 const money=(v,cur)=>{v=Number(v)||0;const big=Math.abs(v)>=1e6;try{return new Intl.NumberFormat(locale(),{style:'currency',currency:cur||S.cfg.cur||'USD',currencyDisplay:'narrowSymbol',maximumFractionDigits:big?(Math.abs(v)<1e7?2:1):0,notation:big?'compact':'standard'}).format(v)}catch(e){return String(v)}};
-const person=id=>S.clients.find(c=>String(c.id)===String(id));
+// person(id): index id → position, checked on every hit (the array can be replaced, spliced or edited anywhere), rebuilt on a miss.
+let P_IX=null,P_ARR=null,P_SIG='';
+const pSig=a=>a.length+'|'+(a[0]?.id??'')+'|'+(a[a.length-1]?.id??'');
+const person=id=>{const k=String(id),a=S.clients;if(P_ARR===a&&P_IX){const i=P_IX.get(k);if(i!=null&&String(a[i]?.id)===k)return a[i];if(i==null&&P_SIG===pSig(a))return undefined}
+  P_ARR=a;P_SIG=pSig(a);P_IX=new Map();a.forEach((c,i)=>{const j=String(c.id);if(!P_IX.has(j))P_IX.set(j,i)});const i=P_IX.get(k);return i==null?undefined:a[i]};
 
 const ICON={
   lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -4040,7 +4044,7 @@ A['wv-del']=el=>{const d=rzDeal(el);if(!d)return;const w=wvOf(d).find(y=>String(
   d.waves=old.filter(y=>y!==w);wvIn(d,w).forEach(x=>delete x.wv);ivsOf(d).filter(x=>String(x.wv??'')===String(w.id)).forEach(x=>delete x.wv);save();wvSheet(d);
   toast(t('Wave removed'),{label:t('Undo'),run:()=>{d.waves=old;ivsOf(d).filter(x=>mem.includes(x.id)).forEach(x=>x.wv=w.id);save();wvSheet(d)}})};
 A['wv-go']=el=>{const d=rzDeal(el);if(!d)return;const w=wvOf(d).find(y=>String(y.id)===String(el.dataset.w));if(!w)return;
-  if(!kycDay(w.at))w.at=todayISO();save();A['rz-tz']({dataset:{id:String(d.id),wv:String(w.id)}})};
+  A['rz-tz']({dataset:{id:String(d.id),wv:String(w.id)}})};
 document.addEventListener('change',e=>{const el=e.target;if(el?.dataset?.c!=='wv-set')return;const d=rzDeal(el),x=d&&ivsOf(d).find(y=>String(y.id)===String(el.dataset.p));if(!x)return;
   const w=wvOf(d).find(y=>String(y.id)===el.value);if(w)x.wv=w.id;else delete x.wv;save();const y=$('.wv-sh .sheet-b')?.scrollTop;wvSheet(d);const b=$('.wv-sh .sheet-b');if(b&&y!=null)b.scrollTop=y});
 // ── Management meetings (buyer / investor meetings with management): who comes, the agenda, notes, and the questions they
@@ -4054,7 +4058,7 @@ const mmWhen=m=>{const n=ofDays(m.day);return(n===0?t('today'):n===1?t('tomorrow
 const mmNeedsFu=m=>m.day<=todayISO()&&!kycDay(m.fu);
 const mmList=()=>{const td=todayISO(),tm=agAdd(td,1),from=agAdd(td,-10);return S.deals.filter(d=>isObj(d)&&!['won','lost'].includes(d.stage)).flatMap(d=>mmOf(d).filter(m=>(m.day>=td&&m.day<=tm)||(m.day>=from&&m.day<=td&&mmNeedsFu(m))).map(m=>({d,m,c:person(m.pid)}))).sort((a,b)=>a.m.day.localeCompare(b.m.day)||mmTime(a.m).localeCompare(mmTime(b.m)))};
 const MM={deal:'',ed:''};
-function mmForm(d,m){const l=mmWho(d),td=todayISO(),past=m&&m.day<=td;
+function mmForm(d,m){const l=mmWho(d),td=todayISO(),past=m&&m.day<=td;if(m&&m.pid!=null&&!l.some(x=>String(x.id)===String(m.pid))&&person(m.pid)?.id!=null)l.unshift({id:m.pid});
   return`<div class="card mm-f" id="mm-f"><label class="field"><span>${t('Party')}</span><select class="select" id="mm-p">${l.map(x=>`<option value="${esc(x.id)}"${m&&String(m.pid)===String(x.id)?' selected':''}>${esc(fn(person(x.id)))}${person(x.id).company?' · '+esc(person(x.id).company):''}</option>`).join('')}</select></label>
     <div class="grid2"><label class="field"><span>${t('Date')}</span><input class="input" type="date" id="mm-d" value="${esc(m?.day||agAdd(td,7))}"></label><label class="field"><span>${t('Time')}</span><input class="input" type="time" id="mm-t" value="${esc(m?mmTime(m):'10:00')}"></label></div>
     <label class="field"><span>${t('Who attends on their side')}</span><input class="input" id="mm-a" dir="auto" maxlength="300" value="${esc(m?.att||'')}" placeholder="${t('e.g. CEO, CFO, deal team')}"></label>
@@ -4129,13 +4133,13 @@ A['tb-all']=()=>{const l=tbList();
   sheet(t('Track record'),l.length?`<p class="hint" style="margin-bottom:10px">${t('Every deal you won, as a tombstone. Only those the client agreed to publish go into the PDF.')}</p><div class="card rows">${l.map(d=>`<button class="hov tb-row" data-a="tb-open" data-id="${esc(d.id)}"><span class="row-main"><b dir="auto">${esc(tbCl(d))}</b><span dir="auto">${esc(tbLine(d))} · <bdi>${esc(tbYear(d))}</bdi></span></span><span class="chip ${tbOk(d)?'green':''}">${esc(tbOk(d)?t('Can be published'):t('Not agreed yet'))}</span></button>`).join('')}</div>
     <div class="sheet-f"><button class="btn" data-a="close">${t('Close')}</button><button class="btn primary" data-a="tb-all-pdf"${l.some(tbOk)?'':' disabled'}>${ic('down',15)}${t('Track record')} · PDF</button></div>`:`<div class="empty" style="display:block"><b>${t('No deal won yet.')}</b>${t('Each deal you win becomes a tombstone here.')}</div>`)};
 A['tb-all-pdf']=()=>{const l=tbList().filter(tbOk);if(!l.length){toast(t('Ask the client before publishing.'));return}printHtml(tbHtml(l))};
-const TZS={deal:'',body:'',subj:''};
+const TZS={deal:'',body:'',subj:'',wv:''};
 const tzPlain=z=>[z.codename,z.headline,'',z.overview,'',...[].concat(z.highlights||[]).map(x=>'• '+x),'',...[].concat(z.financials||[]).map(x=>'• '+x),'',z.transaction,z.process].map(x=>String(x??'').trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 const tzsBody=(d,z)=>t('Please find below a short anonymous presentation of {code}, an opportunity that may fit what you look at.',{code:z.codename||tzCode(d)})+'\n\n'+tzPlain(z)+'\n\n'+t('If you would like to go further, I will send you our NDA; once it is signed, you will receive the full information.');
 A['rz-tz']=el=>{const d=rzDeal(el);if(!d)return;
   if(!isObj(d.tz)){toast(t('Write the anonymous teaser first.'));return A['tz-go']({dataset:{id:String(d.id)}})}
   const z=tzLoad(d),lk=tzLeaks(tzText(z),tzTerms(d));if(lk.length){toast(t('Names still in the text: {x}',{x:lk.join(', ')}));return A['tz-go']({dataset:{id:String(d.id)}})}
-  const wv=el.dataset.wv&&wvOf(d).find(w=>String(w.id)===String(el.dataset.wv)),l=ivsOf(d).filter(x=>['contacted','ndasent'].includes(x.st)&&(!wv||String(x.wv??'')===String(wv.id))),sentAt=isObj(d.tzSent)?d.tzSent:{};TZS.deal=String(d.id);TZ.deal=String(d.id);TZ.z=z;
+  const wv=el.dataset.wv&&wvOf(d).find(w=>String(w.id)===String(el.dataset.wv)),l=ivsOf(d).filter(x=>['contacted','ndasent'].includes(x.st)&&(!wv||String(x.wv??'')===String(wv.id))),sentAt=isObj(d.tzSent)?d.tzSent:{};TZS.deal=String(d.id);TZS.wv=wv?String(wv.id):'';TZ.deal=String(d.id);TZ.z=z;
   sheet(wv?t('Send the teaser')+' · '+wvLabel(d,wv):t('Send the teaser'),`<p class="hint" style="margin-bottom:10px">${t('Each person receives the anonymous teaser with their first name, and the offer of the NDA. You check and send the messages one by one; their status then moves to NDA sent.')}</p>
   <label class="field"><span>${t('Subject')}</span><input class="input" id="tzs-subj" dir="auto" value="${esc(t('{code} · confidential opportunity',{code:z.codename||tzCode(d)}))}"></label>
   <label class="field"><span>${t('Message (same for everyone)')}</span><textarea class="textarea" id="tzs-body" dir="auto" style="min-height:220px">${esc(tzsBody(d,z))}</textarea></label>
@@ -4144,6 +4148,7 @@ A['rz-tz']=el=>{const d=rzDeal(el);if(!d)return;
   <div class="sheet-f"><button class="btn" data-a="close">${t('Cancel')}</button><button class="btn" data-a="tz-pdf" data-id="${d.id}">${ic('down',15)}PDF</button><button class="btn primary" data-a="tzs-go">${t('Prepare the messages')}</button></div>`)};
 A['tzs-go']=()=>{const d=S.deals.find(x=>String(x.id)===TZS.deal);if(!d)return;const ids=[...document.querySelectorAll('[data-tzs]:checked')].map(x=>x.dataset.tzs);if(!ids.length){toast(t('Choose at least one person.'));return}
   const body=($('#tzs-body')?.value||'').trim(),lk=tzLeaks(body+'\n'+($('#tzs-subj')?.value||''),tzTerms(d));if(!body)return;if(lk.length){toast(t('Names still in the text: {x}',{x:lk.join(', ')}));return}
+  const w=TZS.wv&&wvOf(d).find(y=>String(y.id)===TZS.wv);if(w&&!kycDay(w.at)){w.at=todayISO();save()}
   TZS.body=body;TZS.subj=($('#tzs-subj')?.value||'').trim();BULK.q=ids;BULK.tpl='';BULK.why='teaser';BULK.h='';BULK.n=ids.length;BULK.keep=true;closeSheet();bulkNext()};
 // ── Process letter (sell-side / raise): the timetable and what is expected in the indicative offers, written by the AI from
 // the deal's dated milestones and the deadline I set, sent one by one to the people who signed the NDA or are in the data room.

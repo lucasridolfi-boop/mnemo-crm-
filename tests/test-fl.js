@@ -30,7 +30,8 @@ let ax=await axe(p,'.sheet');ok(!ax.length,tag+'axe waves sheet '+ax.join());ok(
 // launch wave 1 → teaser to wave 1 only
 await p.click('.wv-c [data-a=wv-go]');await p.waitForTimeout(250);
 const L=await p.evaluate(()=>({at:S.deals.find(x=>x.id==='V1').waves[0].at,ids:[...document.querySelectorAll('[data-tzs]')].map(e=>e.dataset.tzs).sort().join(),title:$('.sheet-h h2').textContent}));
-ok(L.at===await p.evaluate(()=>todayISO()),tag+'launch date recorded');
+ok(!L.at,tag+'not launched until the messages are prepared');
+ok(await p.evaluate(()=>{const f=window.bulkNext;window.bulkNext=()=>{};A['tzs-go']();window.bulkNext=f;return S.deals.find(x=>x.id==='V1').waves[0].at===todayISO()}),tag+'launch date recorded');
 ok(L.ids==='v1,v2,v3',tag+'teaser limited to the wave\'s contacted parties '+L.ids);
 ok(L.title.includes(await p.evaluate(()=>t('Wave {n}',{n:1}))),tag+'teaser sheet names the wave');
 // tracker row + next-wave hint
