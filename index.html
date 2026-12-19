@@ -986,7 +986,7 @@ const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=
 document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!$('#scrim').classList.contains('on'))return;
   const f=[...$('#scrim').querySelectorAll(FOCUSABLE)].filter(x=>x.offsetParent!==null||x===document.activeElement);if(!f.length)return;
   const i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}});
-function closeSheet(){recAbort();if(SPK.btn&&$('#scrim').contains(SPK.btn))stopSpeak();if(window.BULK){if(!BULK.keep){BULK.q=[];BULK.n=0;BULK.why=BULK.h=BULK.deal=''}BULK.keep=false}const was=$('#scrim').classList.contains('on');$('#scrim').classList.remove('on');$('#scrim').innerHTML='';PAL.open=false;if(window.MEET)setTimeout(meetPill,0);
+function closeSheet(){recAbort();if(window.FBV?.on)try{FBV.rec?.stop()}catch(e){}if(SPK.btn&&$('#scrim').contains(SPK.btn))stopSpeak();if(window.BULK){if(!BULK.keep){BULK.q=[];BULK.n=0;BULK.why=BULK.h=BULK.deal=''}BULK.keep=false}const was=$('#scrim').classList.contains('on');$('#scrim').classList.remove('on');$('#scrim').innerHTML='';PAL.open=false;if(window.MEET)setTimeout(meetPill,0);
   if(was&&SHEET_FROM&&document.contains(SHEET_FROM)&&!(window.LOCK&&LOCK.on))try{SHEET_FROM.focus({preventScroll:true})}catch(e){}SHEET_FROM=null}
 A.close=closeSheet;
 A['onb-next']=()=>{ONB.step=Math.min(ONB_STEPS,ONB.step+1);onbRender();$('#onb')?.scrollTo(0,0)};
@@ -2233,7 +2233,7 @@ const qbTok=s=>{const out=new Set;for(let w of String(s||'').normalize('NFD').re
   if(/^ال/.test(w)&&w.length>4)w=w.slice(2);else if(w.length>4&&/s$/.test(w))w=w.slice(0,-1);out.add(w)}return out};
 let QB_IX=null;
 function qbIndex(){let n=0,len=0;for(const d of S.deals)for(const x of qaOf(d))if(x.st==='done'&&x.a){n++;len+=x.a.length+x.q.length}
-  const key=S.deals.length+':'+n+':'+len;if(QB_IX&&QB_IX.key===key)return QB_IX;const E=[],inv=new Map;
+  const key=S.deals.map(d=>d.id).join('|')+':'+n+':'+len;if(QB_IX&&QB_IX.key===key)return QB_IX;const E=[],inv=new Map;
   for(const d of S.deals)for(const x of qaOf(d)){if(x.st!=='done'||!String(x.a||'').trim())continue;const tok=qbTok(x.q);if(tok.size<2)continue;const i=E.push({d,x,tok})-1;for(const w of tok){let l=inv.get(w);if(!l)inv.set(w,l=[]);l.push(i)}}
   return QB_IX={key,E,inv}}
 // another deal's client, parties and their companies masked
@@ -2243,7 +2243,8 @@ function qbFind(d,x,n=3){const A=qbTok(x?.q);if(A.size<2)return[];const ix=qbInd
   for(const w of A)for(const i of ix.inv.get(w)||[])cnt.set(i,(cnt.get(i)||0)+1);const out=[],seen=new Set;
   for(const [i,k] of cnt){const e=ix.E[i];if(e.x===x||k<2)continue;const sc=k/Math.sqrt(A.size*e.tok.size);if(sc<.4)continue;out.push({...e,sc})}
   out.sort((a,b)=>b.sc-a.sc||String(b.x.ans||'').localeCompare(String(a.x.ans||'')));
-  return out.filter(o=>{const a=(o.d===d?o.x.a:qbMask(o.d,o.x.a)).trim();o.a=a;if(seen.has(a))return false;seen.add(a);return true}).slice(0,n)}
+  // mask only what is kept: the best ones first, until n distinct answers
+  const res=[];for(const o of out){const a=(o.d===d?o.x.a:qbMask(o.d,o.x.a)).trim();if(seen.has(a))continue;seen.add(a);o.a=a;res.push(o);if(res.length>=n)break}return res}
 const qbBlock=(d,x)=>{const l=qbFind(d,x);QA.qb=l.map(o=>o.a);if(!l.length)return'';
   return`<div class="qb"><h5 class="cal-h">${t('Answers you gave to similar questions')}</h5>${l.map((o,i)=>`<div class="card qb-c"><p class="qb-q" dir="auto">${esc(o.d===d?o.x.q:qbMask(o.d,o.x.q))}</p><p class="qb-a" dir="auto">${esc(o.a)}</p><div class="qb-f"><span>${esc(o.d===d?t('This deal'):(o.d.title||'—'))}${isoDay(o.x.ans)?' · '+esc(fmtDate(isoDay(o.x.ans))):''}</span><button class="btn ghost sm" data-a="qb-use" data-k="${i}">${t('Use this answer')}</button></div></div>`).join('')}</div>`};
 A['qb-use']=el=>{const a=QA.qb?.[+el.dataset.k],box=$('#qa-a');if(!a||!box)return;const was=box.value;box.value=a;box.focus();
@@ -3922,7 +3923,7 @@ function feeFc(list){const td=todayISO(),Y=td.slice(0,4),q0=fqOf(td),o={Q:[0,1,2
   for(const d of list){const f=feeOf(d);if(!f)continue;const cur=dcur(d),sf=successFee(d),inv=feeInv(d);
     for(const x of inv){const a=conv(+x.amt,cur);if(x.paid){if((isoDay(x.paidAt)||isoDay(x.date)||'').slice(0,4)===Y)o.got+=a;continue}put(feeSched(x)?isoDay(x.date):(feeDue(x,d)||td),a,'sure')}
     if(!(sf>0))continue;
-    if(d.stage==='won'){if(!inv.some(x=>x.k==='sf'||x.k==='hold')){const a=conv(sf,cur);o.toBill+=a;put(td,a,'sure')}}
+    if(d.stage==='won'){const w=kycDay(isoDay(d.stageAt));if(w&&daysSince(w)<=365&&!inv.some(x=>x.k==='sf'||x.k==='hold')){const a=conv(sf,cur);o.toBill+=a;put(td,a,'sure')}}
     else if(d.stage!=='lost'){const w=conv(sf,cur)*dealP(d)/100;if(!w)continue;const day=isoDay(d.closeDate);if(day)put(day,w,'pipe');else o.nodate+=w}}
   o.exp+=o.got;return o}
 function feeFcHtml(list){const o=feeFc(list),g=feeGoal(),Y=todayISO().slice(0,4),top=Math.max(1,...o.Q.map(q=>q.sure+q.pipe)),pc=v=>Math.min(100,v/g*100).toFixed(1);
@@ -4623,7 +4624,7 @@ Rules: use only what the note says; leave a field empty when the note does not s
 
 NOTE:
 ${String(txt).slice(0,6000)}`;
-const FBV={rec:null,on:false};
+var FBV={rec:null,on:false};
 const fbMicOk=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 A['fb-mic']=el=>{if(FBV.on){try{FBV.rec?.stop()}catch(e){}return}const R=window.SpeechRecognition||window.webkitSpeechRecognition,box=$('#fb-n');if(!R||!box)return;
   const r=new R();r.lang={fr:'fr-FR',ar:'ar-AE'}[S.cfg.lang]||'en-US';r.continuous=true;r.interimResults=false;
@@ -5658,7 +5659,7 @@ A['me-edit']=()=>{const m=meCard(),f=(k,l,type='text',x='')=>`<label class="fiel
 A['me-save']=()=>{const m={};for(const k of['firstname','name','role','company','phone','email','linkedin','web','city'])m[k]=($('#me-'+k)?.value||'').trim().slice(0,200);
   if(!(m.firstname||m.name)){toast(t('Add at least your name.'));return}if(m.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)){toast(t('This e-mail address looks wrong.'));return}S.cfg.me=m;saveCfg();A.mycard()};
 // Settings that matter go with the backup (templates, saved lists, currency, rates, language) — never the access code, API key or sync keys.
-const CFG_SAFE=['tpls','lists','rates','cur','lang','goal','remind','me','mdTpl','cuDays'];
+const CFG_SAFE=['tpls','lists','rates','cur','lang','goal','remind','me','mdTpl','cuDays','feeGoal'];
 A.backup=()=>download('mnemo-backup-'+todayISO()+'.json',JSON.stringify({app:'mnemo',version:2,exportedAt:new Date().toISOString(),clients:S.clients,deals:S.deals,li:S.li,cos:S.cos,cfg:Object.fromEntries(CFG_SAFE.filter(k=>S.cfg[k]!==undefined).map(k=>[k,S.cfg[k]]))}),'application/json');
 async function restore(file){
   if(!file)return;let d;try{d=JSON.parse(await file.text())}catch(e){d=null}
