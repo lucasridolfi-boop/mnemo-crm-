@@ -1551,6 +1551,8 @@ function mergePeople(keep,drop){
   for(const k in drop)if(!skip.has(k)&&drop[k]!==''&&drop[k]!=null&&(keep[k]===undefined||keep[k]===''||keep[k]===null||(Array.isArray(keep[k])&&!keep[k].length)))keep[k]=drop[k];
   keep.ints=[...(keep.ints||[]),...(drop.ints||[])];keep.tasks=[...(keep.tasks||[]),...(drop.tasks||[])];
   if(drop.meetings)keep.meetings=[...(keep.meetings||[]),...drop.meetings];
+  // per-occasion date maps (holiday wishes, yearly thank-yous): both sides' sends are kept
+  for(const k of['greets','yrThx'])if(isObj(drop[k])||isObj(keep[k])){const v={...(isObj(drop[k])?drop[k]:{}),...(isObj(keep[k])?keep[k]:{})};if(Object.keys(v).length)keep[k]=v}
   const kid=String(keep.id),did=String(drop.id);
   keep.links=[...(keep.links||[]),...(drop.links||[])].filter((l,i,a)=>String(l.id)!==kid&&String(l.id)!==did&&a.findIndex(x=>String(x.id)===String(l.id))===i);
   keep.unlinks=[...new Set([...(keep.unlinks||[]),...(drop.unlinks||[])])].filter(x=>x!==kid&&x!==did);
@@ -1853,7 +1855,8 @@ A['bulk-msg-go']=el=>{BULK.why=BULK.h='';BULK.q=picked().map(c=>c.id);BULK.tpl=e
 function bulkNext(){let id=BULK.q.shift();while(id!==undefined&&!person(id))id=BULK.q.shift();if(id===undefined){if(BULK.n)toast(t('All {n} messages done',{n:BULK.n}));BULK.n=0;BULK.why=BULK.h=BULK.deal='';return}
   A.draft({dataset:{id,tpl:BULK.tpl,why:BULK.why||'',h:BULK.h||'',deal:BULK.deal||''}})}
 A['bulk-skip']=()=>{BULK.keep=true;closeSheet();bulkNext()};
-const bulkAfterSend=()=>{if(BULK.n)setTimeout(bulkNext,250)};
+// a yearly thank-you sent from My year: back to the list of that year, to thank the next person
+const bulkAfterSend=()=>{if(BULK.n){setTimeout(bulkNext,250);return}const y=MSG.yr;if(y&&typeof yrBody==='function')setTimeout(()=>{if($('#scrim').classList.contains('on'))return;A.year();const sl=$('#yr-y');if(sl&&sl.value!==y&&[...sl.options].some(o=>o.value===y)){sl.value=y;$('#yr-b').innerHTML=yrBody(+y)}},250)};
 // ── Trip mode: "I am in Riyadh next week" → who to see there, in order, with messages ready
 const TRIP={city:'',from:'',to:''};
 const tripDates=()=>{const f=TRIP.from&&new Date(TRIP.from+'T00:00:00'),e=TRIP.to&&new Date(TRIP.to+'T00:00:00'),o={day:'numeric',month:'long'};return f?(e&&TRIP.to!==TRIP.from?t('from {a} to {b}',{a:f.toLocaleDateString(locale(),o),b:e.toLocaleDateString(locale(),o)}):t('on {a}',{a:f.toLocaleDateString(locale(),{weekday:'long',...o})})):t('soon')};
