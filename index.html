@@ -2999,7 +2999,7 @@ A['save-person']=el=>{
   if(c)Object.assign(c,d);else{c={id:uid(),status:'prospect',category:'',tags:[],ints:[],tasks:[],createdAt:new Date().toISOString(),...(DRAFT||{}),...d};S.clients.unshift(c)}
   DRAFT=null;save();closeSheet();go('people',c.id);
 };
-A['del-person']=el=>{const c=person(el.dataset.id);if(!c)return;const snap=undoSnap();S.clients=S.clients.filter(x=>x!==c);S.clients.forEach(x=>{if(String(x.introBy)===String(c.id))x.introBy=''});S.deals=S.deals.filter(d=>String(d.contactId)!==String(c.id));S.deals.forEach(d=>{if(d.team)d.team=d.team.filter(x=>String(x.id)!==String(c.id));if(d.ivs)d.ivs=d.ivs.filter(x=>x&&String(x.id)!==String(c.id))});S.sel=null;save();closeSheet();go('people');undoToast(t('{name} deleted',{name:fn(c)}),snap,()=>go('people',c.id))};
+A['del-person']=el=>{const c=person(el.dataset.id);if(!c)return;const snap=undoSnap();S.clients=S.clients.filter(x=>x!==c);S.clients.forEach(x=>{if(String(x.introBy)===String(c.id))x.introBy=''});S.deals=S.deals.filter(d=>String(d.contactId)!==String(c.id));S.deals.forEach(d=>{if(d.team)d.team=d.team.filter(x=>String(x.id)!==String(c.id));if(d.ivs)d.ivs=d.ivs.filter(x=>x&&String(x.id)!==String(c.id));for(const x of shOf(d))if(String(x.pid)===String(c.id)){x.name=fn(c);delete x.pid}});S.sel=null;save();closeSheet();go('people');undoToast(t('{name} deleted',{name:fn(c)}),snap,()=>go('people',c.id))};
 
 // ─── AI on a person ───
 A.brief=async el=>{
@@ -5668,6 +5668,10 @@ function mergeDeals(keep,drop){const empty=v=>v===undefined||v===null||v===''||(
   if(keep.qa||drop.qa)keep.qa=ddUnion(keep.qa,drop.qa,x=>norm(x.q||'')||x.id,ddBest);
   if(isoDay(drop.cu)>isoDay(keep.cu))keep.cu=isoDay(drop.cu);
   if(!keep.mandate&&drop.mandate)keep.mandate=drop.mandate;
+  // both copies have fees: settings fill in, invoices and fee shares of both are kept (a paid copy wins over an unpaid one)
+  if(isObj(keep.fee)&&isObj(drop.fee)&&keep.fee!==drop.fee){const f={...keep.fee};for(const k in drop.fee)if(k!=='inv'&&k!=='sh'&&empty(f[k]))f[k]=drop.fee[k];
+    const ik=x=>String(x.id||norm(x.label||'')+'|'+x.amt);f.inv=ddUnion((Array.isArray(keep.fee.inv)?keep.fee.inv:[]).filter(isObj),(Array.isArray(drop.fee.inv)?drop.fee.inv:[]).filter(isObj),ik,(a,b)=>b.paid&&!a.paid?b:a);
+    const sk=x=>String(x.id||x.pid||norm(x.name||''));const sh=ddUnion((Array.isArray(keep.fee.sh)?keep.fee.sh:[]).filter(isObj),(Array.isArray(drop.fee.sh)?drop.fee.sh:[]).filter(isObj),sk,(a,b)=>(+b.paid||0)>(+a.paid||0)?b:a);if(sh.length)f.sh=sh;else delete f.sh;keep.fee=f}
   if(drop.cf){keep.cf={...(keep.cf||{})};for(const k in drop.cf)if(empty(keep.cf[k]))keep.cf[k]=drop.cf[k]}
   for(const k of['invited','pc','pcp'])if(isObj(drop[k]))keep[k]={...drop[k],...(isObj(keep[k])?keep[k]:{})};
   if(Date.parse(drop.createdAt||0)&&Date.parse(drop.createdAt)<Date.parse(keep.createdAt||Infinity))keep.createdAt=drop.createdAt;
