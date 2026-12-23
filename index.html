@@ -2661,7 +2661,7 @@ document.addEventListener('drop',e=>{const d=agDrag&&e.target.closest?.('.ag-d[d
 // measurements, exclusivity ends, invoices); each event keeps the same UID, so importing the file again updates them
 const KD_K=['deal','ms','qa','of','od','me','eo','ex','inv','due'];
 const kdHash=v=>{let h=5381;for(const ch of String(v))h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)};
-function kdEvents(){const td=todayISO();return agItems(td,agAdd(td,365)).filter(o=>KD_K.includes(o.k)&&o.deal).map(o=>({uid:'mnemo-'+o.k+'-'+kdHash(String(o.deal.id)+'|'+(o.key||'')+'|'+(o.tk?.id||(o.key?'':o.ti)))+'@mnemo.app',d:o.d,ti:o.ti+(o.k==='ms'||o.k==='qa'?' · '+(o.deal.title||''):''),desc:[o.sub,o.late?t('Overdue'):''].filter(Boolean).join('\n')}))}
+function kdEvents(){const td=todayISO();return agItems(td,agAdd(td,365)).filter(o=>KD_K.includes(o.k)&&o.deal).map(o=>({uid:'mnemo-'+o.k+'-'+kdHash(String(o.deal.id)+'|'+(o.key||'')+'|'+(o.tk?.id||(o.key?'':['deal','me','od'].includes(o.k)?'':o.k==='qa'?o.d:o.ti)))+'@mnemo.app',d:o.d,ti:o.ti+(o.k==='ms'||o.k==='qa'?' · '+(o.deal.title||''):''),desc:[o.sub,o.late?t('Overdue'):''].filter(Boolean).join('\n')}))}
 function kdIcs(l){const z=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',tx=v=>String(v||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n'),f=d=>d.replace(/-/g,'');
   const fold=x=>{const o=[];while(x.length>73){o.push(x.slice(0,73));x=' '+x.slice(73)}o.push(x);return o.join('\r\n')},now=z(new Date());
   return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mnemo//Mnemo//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+tx(t('Mnemo · key dates')),
