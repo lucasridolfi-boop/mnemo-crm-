@@ -31,7 +31,7 @@ ok(await p.evaluate(()=>eoHold(S.deals[0]).date===agAdd(todayISO(),365)),tag+'un
 const T=await p.evaluate(()=>{closeSheet();go('today');render();const sec=[...document.querySelectorAll('.section')].find(s=>s.querySelector('h2')?.textContent===t('Earn-out measurements'));return{n:sec?sec.querySelectorAll('[data-a=eo-later]').length:0,first:sec?.querySelector('.row-main b')?.textContent||''}});
 ok(T.n===2&&T.first.startsWith('Key client retained'),tag+'Today reminders '+JSON.stringify(T));
 await p.evaluate(()=>document.querySelector('[data-a=eo-later]').click());await p.waitForTimeout(200);
-ok(await p.evaluate(()=>{const x=eoL(S.deals[0]).find(y=>y.kpi==='Key client retained');return x.date===agAdd(todayISO(),7)}),tag+'In 7 days');
+ok(await p.evaluate(()=>{const x=eoL(S.deals[0]).find(y=>y.kpi==='Key client retained');return x.date===agAdd(todayISO(),-3)&&x.snz===agAdd(todayISO(),7)&&document.querySelectorAll('[data-a=eo-later]').length===1}),tag+'In 7 days snoozes the reminder, keeps the date');
 // statuses
 await p.evaluate(()=>A['eo-open']({dataset:{id:'E1'}}));await p.waitForTimeout(200);
 const sel=k=>`.eo-c:has(.lf-n:text-is("${k}")) select`;
