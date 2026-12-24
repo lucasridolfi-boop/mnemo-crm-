@@ -4,7 +4,7 @@
 // refresh, sanitizer, merge remap; anniversary message on "On this day" (AI + fallback); axe, overflow
 const {chromium}=require('playwright');const {VPS,open,axe,noOverflow,ok}=require('./lib');
 const seed=()=>{S.deals.length=0;S.clients.length=0;const now=new Date(),ago=new Date(now.getFullYear()-2,now.getMonth(),now.getDate()+2,12).toISOString();
-  S.clients.push({id:'k1',firstname:'Karim',name:'Haddad',company:'Oasis Foods',ints:[{id:'n1',title:'Lunch',date:todayISO()+'T12:00',src:'note',tr:'Karim wants to buy a bakery chain next year',sum:''}],tasks:[]},{id:'b1',firstname:'Bader',name:'Buyer',company:'Gulf Capital',ints:[],tasks:[]});
+  S.clients.push({id:'k1',firstname:'Karim',name:'Haddad',company:'Oasis Foods',ints:[{id:'n1',title:'Lunch',date:agAdd(todayISO(),-1)+'T12:00',src:'note',tr:'Karim wants to buy a bakery chain next year',sum:''}],tasks:[]},{id:'b1',firstname:'Bader',name:'Buyer',company:'Gulf Capital',ints:[],tasks:[]});
   S.deals.push({id:'W1',title:'Project Oasis',mandate:'sell',stage:'won',stageAt:ago,value:2e7,cur:'USD',sector:'Food',contactId:'k1',hist:[],ivs:[{id:'b1',st:'offer',amt:1.9e7}],excl:{id:'b1',from:todayISO(),until:agAdd(todayISO(),10)}});
   S.deals.push({id:'W2',title:'Open one',mandate:'buy',stage:'lead',value:1e6,cur:'USD',contactId:'k1',hist:[]});
   save();render(true)};
