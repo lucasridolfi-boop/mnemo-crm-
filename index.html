@@ -3335,6 +3335,7 @@ function wrSheet(){const n=WR.ids.length;if(WR.i>=n)return wrDone();const d=S.de
     ${why.length?`<div class="chips wr-w">${why.map(([l,k])=>`<span class="chip ${k}">${esc(l)}</span>`).join('')}</div>`:`<p class="hint">${t('Nothing worrying on this deal.')}</p>`}
     <p class="hint">${esc(lt?t('Last contact {d}',{d:rel(lt)}):c?t('No contact logged yet'):t('No client on this deal'))}</p>
     <h5 class="cal-h">${t('Stage')}</h5><div class="chips wr-st" role="group" aria-label="${t('Stage')}">${STAGES.map(([k,l])=>`<button class="chip ${d.stage===k?'accent':''}" data-a="wr-stage" data-id="${id}" data-k="${k}" aria-pressed="${d.stage===k}">${t(l)}</button>`).join('')}</div>
+    ${['won','lost'].includes(d.stage)?`<h5 class="cal-h">${t(d.stage==='won'?'Why was it won?':'Why was it lost?')}</h5><div class="chips wr-st" role="group" aria-label="${t(d.stage==='won'?'Why was it won?':'Why was it lost?')}">${WHY[d.stage].map(([k,l])=>`<button class="chip ${whyOf(d)?.k===k?'accent':''}" data-a="wr-why" data-id="${id}" data-k="${k}" aria-pressed="${whyOf(d)?.k===k}">${t(l)}</button>`).join('')}</div>`:''}
     <label class="field"><span>${t('Expected closing')}</span><input class="input" type="date" data-c="wr-close" data-id="${id}" value="${esc(isoDay(d.closeDate)||'')}"></label>
     <h5 class="cal-h">${t('Next step')}</h5>${nx?`<div class="deal-task wr-nx"><span class="row-main"><b dir="auto">${esc(nx.title||'')}</b><span>${esc(nx.due?(nx.due<td?t('Overdue')+' · ':'')+fmtDate(nx.due):t('No date'))}</span></span><button class="btn sm" data-a="wr-done" data-id="${id}" data-t="${esc(nx.id)}">${t('Done')}</button></div>`:''}
     ${c?`<div class="deal-task add wr-add"><input class="input" id="wr-t" dir="auto" maxlength="160" placeholder="${esc(nx?t('Another next step'):t('Next step (e.g. Send the teaser)'))}" aria-label="${t('Next step')}"><span class="chips">${[[1,'Tomorrow'],[7,'In 1 week'],[14,'In 2 weeks']].map(([n,l])=>`<button class="chip" data-a="wr-add" data-id="${id}" data-n="${n}">${t(l)}</button>`).join('')}</span></div>`:`<p class="hint">${t('Add a client to the deal to plan its next step.')}</p>`}
@@ -3346,6 +3347,7 @@ A['wr-next']=()=>{WR.i++;wrSheet();$('.wr-sh .sheet-b')?.scrollTo?.(0,0)};
 A['wr-prev']=()=>{if(WR.i>0){WR.i--;wrSheet()}};
 A['wr-stage']=el=>{const d=rzDeal(el),k=el.dataset.k;if(!d||!STAGES.some(([s])=>s===k)||d.stage===k)return;const was={stage:d.stage,stageAt:d.stageAt,hist:d.hist};setStage(d,k);WR.ch.add(String(d.id));save();wrSheet();
   toast(t('Stage: {s}',{s:stageName(k)}),{label:t('Undo'),run:()=>{Object.assign(d,was);save();wrSheet()}})};
+A['wr-why']=el=>{const d=rzDeal(el),k=el.dataset.k;if(!d||!WHY[d.stage]?.some(([x])=>x===k))return;const w=whyOf(d);d.why={s:d.stage,k,note:w?.s===d.stage?w.note||'':'',at:new Date().toISOString()};WR.ch.add(String(d.id));save();wrSheet()};
 A['wr-add']=el=>{const d=rzDeal(el),c=d&&person(d.contactId),ti=($('#wr-t')?.value||'').trim().slice(0,160);if(!c)return;if(!ti){toast(t('Write the next step first.'));$('#wr-t')?.focus();return}
   const x={id:uid(),title:ti,due:agAdd(todayISO(),+el.dataset.n||7),pri:'med',done:false};c.tasks=[...(c.tasks||[]),x];WR.ch.add(String(d.id));save();wrSheet();toast(t('Next step planned for {d}',{d:fmtDate(x.due)}))};
 A['wr-done']=el=>{const d=rzDeal(el),c=d&&person(d.contactId),x=c&&(c.tasks||[]).find(y=>String(y.id)===String(el.dataset.t));if(!x)return;x.done=true;x.doneAt=new Date().toISOString();WR.ch.add(String(d.id));save();wrSheet();
@@ -3373,7 +3375,7 @@ function daSheet(d){const s=daStats(d),id=esc(d.id),txt=isObj(d.da)&&d.da.txt?d.
     <textarea class="input da-t" id="da-t-${id}" rows="7" dir="auto" data-c="da-t" data-id="${id}" aria-label="${t('Summary for the client')}">${esc(txt)}</textarea>
     <div class="sheet-f"><button class="btn" data-a="da-plain" data-id="${id}">${t('Plain summary')}</button><button class="btn" data-a="da-ai" data-id="${id}" ${busy?'disabled':''}>${ic('spark',15)}${busy?t('Thinking…'):t('Write with AI')}</button><button class="btn primary" data-a="da-copy" data-id="${id}">${t('Copy')}</button></div>`,'wide da-sh')}
 const DA={busy:false};
-const daRe=d=>{if(!$('.da-sh'))return;const y=$('.da-sh .sheet-b')?.scrollTop;daSheet(d);const b=$('.da-sh .sheet-b');if(b&&y!=null)b.scrollTop=y};
+const daRe=d=>{if(!$('.da-sh')||!$('#da-t-'+CSS.escape(String(d.id))))return;const y=$('.da-sh .sheet-b')?.scrollTop;daSheet(d);const b=$('.da-sh .sheet-b');if(b&&y!=null)b.scrollTop=y};
 A['da-open']=el=>{const d=rzDeal(el);if(d)daSheet(d)};
 A['da-plain']=el=>{const d=rzDeal(el);if(!d)return;d.da={txt:daPlain(d),at:new Date().toISOString()};save();daRe(d)};
 document.addEventListener('change',e=>{const el=e.target;if(el?.dataset?.c!=='da-t')return;const d=rzDeal(el);if(!d)return;d.da={txt:String(el.value).slice(0,4000),at:new Date().toISOString()};save()});
@@ -3395,13 +3397,14 @@ const bkDate=v=>{const s=String(v||'').trim();let m=s.match(/^(\d{4})[-/.](\d{1,
   m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return isoDay(`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`)||''}return''};
 function bkParse(text){const rows=parseCSV(String(text||'')).slice(0,5000);if(!rows.length)return[];
   const H=rows[0].map(h=>norm(h)),f=re=>hasH?H.findIndex(h=>re.test(h)):-1,hasH=H.some(h=>/date|montant|amount|libell|descr|credit|debit|مبلغ|تاريخ/.test(h))&&!rows[0].some(v=>bkDate(v));
-  let di=f(/date|booking|value|valeur|operation|تاريخ/),ai=f(/^amount|montant|^sum|مبلغ|amount/),ci=f(/credit|incoming|deposit|دائن/),xi=f(/debit|outgoing|withdraw|مدين/),li=f(/libell|descr|detail|narrat|label|memo|payee|reference|ref|wording|بيان|وصف/),ki=f(/^currency|devise|^ccy|عملة/);
+  let ti=f(/^(type|cr\/dr|dr\/cr|c\/d|d\/c|sens|nature|debit\/credit|credit\/debit)$/),di=f(/date|booking|value|valeur|operation|تاريخ/),ai=f(/^amount|montant|^sum|مبلغ|amount/),ci=f(/credit|incoming|deposit|دائن/),xi=f(/debit|outgoing|withdraw|مدين/),li=f(/libell|descr|detail|narrat|label|memo|payee|reference|ref|wording|بيان|وصف/),ki=f(/^currency|devise|^ccy|عملة/);
   const body=hasH?rows.slice(1):rows;
   if(!hasH||di<0||(ai<0&&ci<0)){const n=Math.max(...body.slice(0,20).map(r=>r.length)),col=k=>body.slice(0,20).map(r=>r[k]||'');
     if(di<0)di=[...Array(n).keys()].find(k=>col(k).filter(bkDate).length>=col(k).length*.6)??-1;
     if(ai<0&&ci<0)ai=[...Array(n).keys()].reverse().find(k=>k!==di&&col(k).filter(v=>/\d/.test(v)&&Number.isFinite(bkNum(v))&&!bkDate(v)).length>=col(k).length*.6)??-1;
     if(li<0)li=[...Array(n).keys()].filter(k=>k!==di&&k!==ai).sort((a,b)=>col(b).join('').length-col(a).join('').length)[0]??-1}
   return body.map(r=>{const date=bkDate(r[di]);let amt=ai>=0?bkNum(r[ai]):NaN;if(!Number.isFinite(amt)&&ci>=0){const c=bkNum(r[ci]),x=xi>=0?bkNum(r[xi]):NaN;amt=Number.isFinite(c)&&c?Math.abs(c):Number.isFinite(x)?-Math.abs(x):NaN}
+    const sg=String((ai>=0?r[ai]:'')+' '+(ti>=0?r[ti]:'')).toUpperCase();if(Number.isFinite(amt)){if(/\b(DR|D|DEBIT|DÉBIT)\b/.test(sg)&&!/\b(CR|C|CREDIT|CRÉDIT)\b/.test(sg))amt=-Math.abs(amt);else if(/\b(CR|C|CREDIT|CRÉDIT)\b/.test(sg))amt=Math.abs(amt)}
     return{date,amt,label:String(li>=0?r[li]||'':'').trim().slice(0,200),cur:ki>=0?String(r[ki]||'').trim().toUpperCase().slice(0,3):''}}).filter(x=>x.date&&Number.isFinite(x.amt))}
 const bkExact=(r,o)=>{const cur=dcur(o.d),a=feeNum(o.x.amt),v=r.cur&&r.cur!==cur&&/^[A-Z]{3}$/.test(r.cur)?conv(r.amt,r.cur,cur):r.amt;return!!a&&Math.abs(a-v)/a<0.005};
 const bkOpen=()=>S.deals.flatMap(d=>feeOf(d)?feeInv(d).filter(x=>!x.paid&&!feeSched(x)).map(x=>({d,x})):[]);
