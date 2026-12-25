@@ -442,7 +442,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;b
 .fq-b i.r{background:color-mix(in srgb,var(--accent) 62%,transparent)}.fee-yh{flex-wrap:wrap}.fee-yh h4{flex:1}.ca-lg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}.ca-d{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-inline-start:8px}.ca-d.r{background:color-mix(in srgb,var(--accent) 62%,transparent)}.ca-d.p{background:color-mix(in srgb,var(--accent) 35%,transparent)}.ca-sh .fe-r .chip{flex-shrink:0}
 .tq-r{flex-wrap:wrap}.tq-r>.row-main{flex:1 1 180px}.tq-b{display:flex;gap:6px;flex-wrap:wrap}
 .pn-r{flex-wrap:wrap}.pn-r>.row-main{flex:1 1 180px}
-.wr-bar{margin:0 0 12px}.wr-h b{display:block;font-size:19px;font-weight:600}.wr-h span{display:block;color:var(--text2);font-size:14px;margin:2px 0 8px}.wr-w{margin:0 0 6px}.wr-st{flex-wrap:wrap;margin-bottom:10px}.deal-task.add.wr-add{flex-wrap:wrap}.deal-task.add.wr-add>.input{flex:1 1 100%}.deal-task.add.wr-add>.chips{flex-wrap:wrap;overflow:visible}.wr-end{font-size:18px;font-weight:600;margin:6px 0}
+.wr-bar{margin:0 0 12px}.wr-h b{display:block;font-size:19px;font-weight:600}.wr-h span{display:block;color:var(--text2);font-size:14px;margin:2px 0 8px}.wr-w{margin:0 0 6px;flex-wrap:wrap;overflow:visible}.wr-st{flex-wrap:wrap;margin-bottom:10px}.deal-task.add.wr-add{flex-wrap:wrap}.deal-task.add.wr-add>.input{flex:1 1 100%}.deal-task.add.wr-add>.chips{flex-wrap:wrap;overflow:visible}.wr-end{font-size:18px;font-weight:600;margin:6px 0}
 .da-st{flex-wrap:wrap;overflow:visible}.da-t{width:100%;min-height:150px;resize:vertical;font:inherit;line-height:1.5}
 .pal-item kbd{font:11px/1 ui-monospace,monospace;padding:2px 5px;border:1px solid var(--line);border-radius:5px;color:var(--text2)}
 .bk-r{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.bk-r input{margin-top:4px;flex:none}.bk-r .row-main>span{white-space:normal}.bk-f{display:inline-flex}
@@ -3544,8 +3544,9 @@ A['px-add']=el=>{const d=rzDeal(el);if(!d)return;const a=feeNum($('#px-amt')?.va
   const l=pxL(d);if(!l.length&&feeNum(d.value)&&dt>(isoDay(d.createdAt)||'0'))l.push({id:uid(),date:isoDay(d.createdAt)||isoDay(d.stageAt)||dt,amt:feeNum(d.value),note:''});
   l.push({id:uid(),date:dt,amt:a,note:String($('#px-note')?.value||'').trim().slice(0,160)});d.px={...(isObj(d.px)?d.px:{}),l:l.slice(-50)};
   const last=l.slice().sort((x,y)=>x.date<y.date?-1:1).at(-1);if(last)d.value=last.amt;save();render();pxSheet(d);toast(t('Saved'))};
-A['px-del']=el=>{const d=rzDeal(el);if(!d)return;const l=pxL(d),i=l.findIndex(x=>String(x.id)===String(el.dataset.x));if(i<0)return;const old=d.px;d.px={...d.px,l:l.filter((_,j)=>j!==i)};save();pxSheet(d);
-  toast(t('Deleted'),{label:t('Undo'),run:()=>{d.px=old;save();if($('.px-sh'))pxSheet(d)}})};
+A['px-del']=el=>{const d=rzDeal(el);if(!d)return;const l=pxL(d),i=l.findIndex(x=>String(x.id)===String(el.dataset.x));if(i<0)return;const old=d.px,ov=d.value,rest=l.filter((_,j)=>j!==i);d.px={...d.px,l:rest};
+  const last=rest.slice().sort((x,y)=>x.date<y.date?-1:1).at(-1);if(last)d.value=last.amt;save();render();pxSheet(d);
+  toast(t('Deleted'),{label:t('Undo'),run:()=>{d.px=old;d.value=ov;save();render();if($('.px-sh'))pxSheet(d)}})};
 A['px-copy']=el=>{const d=rzDeal(el);if(!d)return;navigator.clipboard.writeText(pxText(d)).then(()=>toast(t('Copied')),()=>toast(t('Select the text and copy it manually.')))};
 A['ev-conf']=el=>{const c=person(el.dataset.id),i=c&&(c.ints||[]).find(x=>String(x.id)===String(el.dataset.e));if(!i)return;if(i.conf)delete i.conf;else i.conf=true;save();render();
   toast(i.conf?t('Confidential: kept out of exports, reports and AI.'):t('No longer confidential'),{label:t('Undo'),run:()=>{if(i.conf)delete i.conf;else i.conf=true;save();render()}})};
@@ -3562,11 +3563,11 @@ let SWM={v:-1};
 function swNorm(){if(SWM.v===DV)return SWM.n;const s={};for(const d of S.deals)for(const x of ivsOf(d)){const o=swOf(x);for(const k in o.done)(s[k]=s[k]||[]).push(o.done[k])}
   const n={};for(const[k,,def]of SW_T){const a=(s[k]||[]).sort((p,q)=>p-q);n[k]={d:a.length>=3?Math.max(1,a[Math.floor((a.length-1)/2)]):def,n:a.length}}SWM={v:DV,n};return n}
 const swSlowAt=(k,d)=>{const m=swNorm()[k]?.d||7;return d>Math.max(m*1.5,m+5)};
-const swSlow=d=>ivsOf(d).filter(x=>x.st!=='declined').map(x=>({x,w:swOf(x).wait})).filter(o=>o.w&&swSlowAt(o.w.k,o.w.d));
+const swSlow=d=>ivsOf(d).filter(x=>x.st!=='declined'&&!exHold(d,x)).map(x=>({x,w:swOf(x).wait})).filter(o=>o.w&&swSlowAt(o.w.k,o.w.d));
 const swName=k=>t((SW_T.find(y=>y[0]===k)||['','Reply to the teaser'])[1]);
-const swRowHtml=(d,x)=>{if(x.st==='declined')return'';const w=swOf(x).wait;if(!w||!swSlowAt(w.k,w.d))return'';return` · <span class="sw-slow">${esc(t('Slow · {step} {n} d (usually {m})',{step:swName(w.k),n:w.d,m:swNorm()[w.k].d}))}</span>`};
+const swRowHtml=(d,x)=>{if(x.st==='declined'||exHold(d,x))return'';const w=swOf(x).wait;if(!w||!swSlowAt(w.k,w.d))return'';return` · <span class="sw-slow">${esc(t('Slow · {step} {n} d (usually {m})',{step:swName(w.k),n:w.d,m:swNorm()[w.k].d}))}</span>`};
 const swBtn=d=>{const l=ivsOf(d);if(!l.some(x=>(Array.isArray(x.hist)&&x.hist.length>1)||swOf(x).wait))return'';const n=swSlow(d).length;return`<button class="btn ghost sm" data-a="sw-open" data-id="${esc(d.id)}">${ic('meeting',14)}${t('Responsiveness')}${n?' · '+esc(n===1?t('1 slow'):t('{n} slow',{n})):''}</button>`};
-function swSheet(d){const N=swNorm(),rows=ivsOf(d).map(x=>({x,c:person(x.id),o:swOf(x)})).filter(r=>r.c&&(Object.keys(r.o.done).length||r.o.wait)),slow=r=>r.o.wait&&swSlowAt(r.o.wait.k,r.o.wait.d)&&r.x.st!=='declined';
+function swSheet(d){const N=swNorm(),rows=ivsOf(d).map(x=>({x,c:person(x.id),o:swOf(x)})).filter(r=>r.c&&(Object.keys(r.o.done).length||r.o.wait)),slow=r=>r.o.wait&&swSlowAt(r.o.wait.k,r.o.wait.d)&&r.x.st!=='declined'&&!exHold(d,r.x);
   rows.sort((a,b)=>slow(b)-slow(a)||(b.o.wait?.d||0)-(a.o.wait?.d||0));
   const cell=(r,k)=>{const v=r.o.done[k],w=r.o.wait?.k===k&&r.x.st!=='declined'?r.o.wait.d:null,m=N[k].d;if(v==null&&w==null)return`<span class="sw-c muted">—</span>`;
     const val=v!=null?v:w,bad=v!=null?v>Math.max(m*1.5,m+5):swSlowAt(k,w);return`<span class="sw-c${bad?' bad':''}"><bdi>${esc(t('{n} d',{n:val}))}</bdi>${w!=null?`<small>${t('waiting')}</small>`:''}</span>`};
