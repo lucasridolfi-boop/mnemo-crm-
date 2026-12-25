@@ -13,6 +13,7 @@ ok(L.tz==='Europe/London'&&L.loc.every(h=>h>=9&&h<=17),tag+'London time zone, in
 ok(await p.evaluate(()=>{const ms=slAt('2027-01-12','10:00','Europe/London'),ms2=slAt('2027-07-12','10:00','Europe/London'),ms3=slAt('2027-01-12','10:00','Asia/Dubai');return ms===Date.UTC(2027,0,12,10)&&ms2===Date.UTC(2027,6,12,9)&&ms3===Date.UTC(2027,0,12,6)}),tag+'time zone conversion incl. summer time');
 ok(await p.evaluate(()=>{const a=slFind(person('d1')).slots[0];const c=person('k1')||S.clients[0];c.ints.push({id:'busy',title:'Busy',src:'meeting',date:slLocal(a.ms)});DV++;const b=slFind(person('d1')).slots[0];c.ints=c.ints.filter(x=>x.id!=='busy');return b.ms!==a.ms&&Math.abs(b.ms-a.ms)>=90*6e4}),tag+'avoids my meetings');
 ok(await p.evaluate(()=>slWhere(person('n1')).guess===1),tag+'no city: my time zone, flagged');
+ok(await p.evaluate(()=>{const c=person('r1'),o=c.location;c.location='Office in Dubai';const z=slWhere(c).tz;c.location=o;return z==='Asia/Riyadh'}),tag+'city wins over the address');
 await p.evaluate(()=>go('people'));await p.evaluate(()=>A['open-person']?A['open-person']({dataset:{id:'r1'}}):null);
 await p.evaluate(()=>A['sl-open']({dataset:{id:'r1'}}));await p.waitForTimeout(250);
 const U=await p.evaluate(()=>({li:document.querySelectorAll('.sl-sh .sl-l li').length,tx:$('#sl-tx').value,on:$('.sl-lg .chip.on').dataset.k}));
