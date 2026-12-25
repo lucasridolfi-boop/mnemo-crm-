@@ -451,6 +451,7 @@ mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;b
 .conf-chip{gap:4px;background:var(--fill,rgba(120,120,128,.12));color:var(--text2)}
 .sw-slow{color:var(--red)}.sw-t{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}.sw-r{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:8px;padding:10px 14px;align-items:center;border-top:1px solid var(--line)}.sw-r:first-child{border-top:0}.sw-hd{font-size:12px;color:var(--text2);background:var(--fill,rgba(120,120,128,.08))}.sw-n{display:flex;flex-direction:column;min-width:0}.sw-n b,.sw-n small{overflow-wrap:anywhere}.sw-n small{font-size:12px;color:var(--text2)}.sw-n small.sw-slow{color:var(--red);font-weight:600}.sw-c{display:flex;flex-direction:column;font-size:14px}.sw-c small{font-size:11px;color:var(--text2)}.sw-c.bad{color:var(--red);font-weight:600}.sw-c.muted{color:var(--text3)}
 .sl-l{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}.sl-l li{display:flex;flex-direction:column;gap:2px;padding:11px 14px;border-top:1px solid var(--line)}.sl-l li:first-child{border-top:0}.sl-l small{font-size:12px;color:var(--text2)}.sl-lg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.jl-f{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.jl-l{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}.jl-l li{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,8em) minmax(0,1fr);gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:baseline;font-size:14px}.jl-l li:first-child{border-top:0}.jl-l time{font-size:12px;color:var(--text2)}.jl-l span{overflow-wrap:anywhere}@media (max-width:600px){.jl-l li{grid-template-columns:1fr;gap:2px}}
 @media (max-width:860px){.map-zoom{bottom:16px;inset-inline-start:12px}.mapv .map-box{inset-inline:12px;top:12px;max-width:none;padding:12px 14px}.mapv .map-box h1{font-size:22px}.mapv .map-box p{display:none}}
 /* ── Last contact tiles, reminders ── */
 .touch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -666,7 +667,7 @@ function useData(cl,deals,li){const demo=/[?&]demo\b/.test(location.search);
   if(Array.isArray(cl)&&(cl.length||!demo)){S.clients=cl;S.deals=dealsSane(deals);S.li=Array.isArray(li)?li:[];onbMark()}
   else if(demo){const d=sampleData();S.clients=d.clients;S.deals=d.deals;S.li=d.li;S.cos={...sampleCos(),...S.cos};save();onbMark()}
   else{S.clients=[];S.deals=[];S.li=Array.isArray(li)?li:[];ONB.on=true}
-  S.clients.forEach(c=>{c.ints=c.ints||[];c.tasks=c.tasks||[]});
+  S.clients.forEach(c=>{c.ints=c.ints||[];c.tasks=c.tasks||[]});jlBase();
 }
 // ── IndexedDB: always holds a full copy of people, deals and LinkedIn. localStorage stays the fast path while it fits
 // (~5 MB); when it is full, IndexedDB becomes the only store ('mnemo_store'='idb') and nothing is lost.
@@ -702,7 +703,7 @@ function onbRender(){
   el.innerHTML=`<div class="onb-in">${ONB.step>0&&ONB.step<ONB_STEPS?`<button class="onb-back icon-btn" data-a="onb-back" aria-label="${t('Back')}">${ic('back',18)}</button>`:''}${body}${ONB.step<ONB_STEPS?dots:''}</div>`;
 }
 var BM_C=null;
-function save(){let ok=true;BM_C=null;
+function save(){let ok=true;BM_C=null;try{jlScan()}catch(e){}
   try{
     localStorage.setItem(LS.clients,JSON.stringify(S.clients));
     localStorage.setItem(LS.deals,JSON.stringify(S.deals));
@@ -824,6 +825,7 @@ function sampleData(){
 
 // ═══ i18n — English strings are the keys; missing entries fall back to English ═══
 const L={fr:{
+'{n} tiers':'{n} paliers','Changed':'Modifié','Removed contact':'Contact supprimé','Party added':'Partie ajoutée','Party removed':'Partie retirée','Change log':'Journal des modifications','Change log · {deal}':'Journal des modifications · {deal}','Value and fees':'Montant et honoraires','Nothing for this filter.':'Rien pour ce filtre.','Changes to this deal will be listed here from now on.':'Les modifications de ce deal s\'afficheront ici à partir de maintenant.','What changed':'Modification',
 'Offer time slots':'Proposer des créneaux','Offer time slots · {name}':'Proposer des créneaux · {name}','No city on file: times are in your time zone.':'Pas de ville renseignée : heures dans votre fuseau.','Times in {city} time, on working days there and here, away from your meetings.':'Heures de {city}, sur des jours ouvrés là-bas et ici, hors de vos rendez-vous.','{time} for you':'{time} pour vous','Language of the message':'Langue du message','No free slot in the next weeks.':'Aucun créneau libre dans les prochaines semaines.','Other slots':'Autres créneaux','Hold in my agenda':'Bloquer dans mon agenda','Hold · call with {name}':'Option · appel avec {name}','1 slot held in your agenda':'1 créneau bloqué dans votre agenda','{n} slots held in your agenda':'{n} créneaux bloqués dans votre agenda',
 'Reply to the teaser':'Réponse au teaser','NDA signature':'Signature du NDA','Time to an offer':'Délai jusqu\'à l\'offre','Slow · {step} {n} d (usually {m})':'Lent · {step} {n} j (en général {m})','Responsiveness':'Réactivité','1 slow':'1 lente','{n} slow':'{n} lentes','waiting':'en attente','Responsiveness · {deal}':'Réactivité · {deal}','Days each party took where the ball was in their court. Usually: {x}.':'Jours pris par chaque partie quand la balle était dans son camp. En général : {x}.','Slow':'Lente','Not enough status changes yet.':'Pas encore assez de changements de statut.','1 slow party':'1 partie lente','{n} slow parties':'{n} parties lentes',
 'No longer confidential':'Plus confidentiel','Mark confidential':'Marquer confidentiel','Confidential: kept out of exports, reports and AI.':'Confidentiel : tenu à l\'écart des exports, des rapports et de l\'IA.',
@@ -924,6 +926,7 @@ const L={fr:{
 'Project':'Projet','Target':'Objectif','Next step':'Prochaine étape','Where we met':'Lieu de rencontre','Phone':'Téléphone','First name':'Prénom','Last name':'Nom','Role':'Poste','Company':'Société',
 'Record a voice note':'Enregistrer une note vocale','Add a note':'Ajouter une note','Open the relationship map':'Ouvrir la carte des relations','Import LinkedIn connections':'Importer les relations LinkedIn','Recent':'Récents','Actions':'Actions','Ask Mnemo':'Demander à Mnemo','Circles':'Cercles','Companies':'Sociétés'
 },ar:{
+'{n} tiers':'{n} شرائح','Changed':'تم التعديل','Removed contact':'جهة اتصال محذوفة','Party added':'تمت إضافة طرف','Party removed':'تمت إزالة طرف','Change log':'سجل التعديلات','Change log · {deal}':'سجل التعديلات · {deal}','Value and fees':'القيمة والأتعاب','Nothing for this filter.':'لا شيء لهذا الفلتر.','Changes to this deal will be listed here from now on.':'ستظهر تعديلات هذه الصفقة هنا من الآن فصاعداً.','What changed':'التعديل',
 'Offer time slots':'اقتراح مواعيد','Offer time slots · {name}':'اقتراح مواعيد · {name}','No city on file: times are in your time zone.':'لا توجد مدينة مسجلة: الأوقات بتوقيتك.','Times in {city} time, on working days there and here, away from your meetings.':'الأوقات بتوقيت {city}، في أيام عمل هناك وهنا، بعيداً عن اجتماعاتك.','{time} for you':'{time} بتوقيتك','Language of the message':'لغة الرسالة','No free slot in the next weeks.':'لا توجد مواعيد متاحة في الأسابيع القادمة.','Other slots':'مواعيد أخرى','Hold in my agenda':'حجز في جدولي','Hold · call with {name}':'حجز مبدئي · اتصال مع {name}','1 slot held in your agenda':'تم حجز موعد واحد في جدولك','{n} slots held in your agenda':'تم حجز {n} مواعيد في جدولك',
 'Reply to the teaser':'الرد على الملخص','NDA signature':'توقيع اتفاقية السرية','Time to an offer':'المدة حتى العرض','Slow · {step} {n} d (usually {m})':'بطيء · {step} {n} يوم (عادةً {m})','Responsiveness':'سرعة الاستجابة','1 slow':'1 بطيء','{n} slow':'{n} بطيئة','waiting':'قيد الانتظار','Responsiveness · {deal}':'سرعة الاستجابة · {deal}','Days each party took where the ball was in their court. Usually: {x}.':'الأيام التي استغرقها كل طرف حين كانت الكرة في ملعبه. عادةً: {x}.','Slow':'بطيء','Not enough status changes yet.':'لا توجد تغييرات كافية في الحالة بعد.','1 slow party':'طرف بطيء واحد','{n} slow parties':'{n} أطراف بطيئة',
 'No longer confidential':'لم يعد سريًا','Mark confidential':'تعليم كسري','Confidential: kept out of exports, reports and AI.':'سري: يُستبعد من التصدير والتقارير والذكاء الاصطناعي.',
@@ -1063,7 +1066,7 @@ let toastT;
 // Deal records from an old sync, a hand-edited backup or another app: wrong types are dropped so every screen renders.
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function dealSane(d){if(!isObj(d))return null;if(typeof d.title!=='string')d.title=d.title==null?'':String(d.title);
-  for(const k of['hist','team','ivs','check','qa','fb'])if(k in d){if(!Array.isArray(d[k]))delete d[k];else d[k]=d[k].filter(isObj)}
+  for(const k of['hist','team','ivs','check','qa','fb','jl'])if(k in d){if(!Array.isArray(d[k]))delete d[k];else d[k]=d[k].filter(isObj)}
   if(d.hist){d.hist=d.hist.filter(h=>typeof h.s==='string');if(!d.hist.length)delete d.hist}
   if(d.team)d.team=d.team.filter(x=>x.id!=null);if(d.ivs)d.ivs=d.ivs.filter(x=>x.id!=null);if(d.fb){d.fb=d.fb.filter(x=>x.id!=null&&x.pid!=null);if(!d.fb.length)delete d.fb}
   for(const k of['check','qa'])if(d[k]){const seen=new Set;for(const x of d[k]){if(x.id==null||seen.has(String(x.id)))x.id=uid();seen.add(String(x.id))}} // older ids could collide: give duplicates a new one
@@ -3615,6 +3618,40 @@ A['sl-copy']=()=>{const v=$('#sl-tx')?.value||'';navigator.clipboard?.writeText(
 A['sl-hold']=el=>{const c=person(el.dataset.id);if(!c||!SL.r)return;const ids=[];
   for(const s of SL.r.slots){const id=uid();ids.push(id);c.ints.push({id,title:t('Hold · call with {name}',{name:first(c)||fn(c)}),date:slLocal(s.ms),src:'meeting',tr:'',sum:'',hold:1})}
   save();render();closeSheet();toast(ids.length===1?t('1 slot held in your agenda'):t('{n} slots held in your agenda',{n:ids.length}),{label:t('Undo'),run:()=>{c.ints=c.ints.filter(x=>!ids.includes(x.id));save();render()}})};
+// ── Deal change log (hp): what changed and when — title, stage, value, closing date, client, exclusivity, fees,
+// parties added / removed and their statuses. Each save compares the deals with the last snapshot (JL); a change is
+// written to d.jl (last 300). Snapshots start when the data loads, so loading never writes entries.
+let JL=null;
+const jlFee=d=>{const f=feeOf(d);if(!f)return'';const o={};for(const k of Object.keys(f).sort())if(!['inv','exp','hrs','sh','paid','paidAt','bank','note'].includes(k))o[k]=f[k];return JSON.stringify(o)};
+const jlSnap=d=>({title:String(d.title||''),stage:String(d.stage||''),value:(+d.value||0)+'|'+(d.cur||d.currency||''),close:isoDay(d.closeDate)||'',client:String(d.contactId??''),excl:isObj(d.excl)&&d.excl.id!=null?d.excl.id+'|'+(isoDay(d.excl.until)||''):'',fee:jlFee(d),ivs:Object.fromEntries(ivsOf(d).filter(x=>x&&x.id!=null).map(x=>[String(x.id),String(x.st||'')]))});
+const jlBase=()=>{JL=new Map(S.deals.map(d=>[String(d.id),jlSnap(d)]))};
+function jlScan(){if(!JL){jlBase();return}const at=new Date().toISOString(),seen=new Set;
+  for(const d of S.deals){const id=String(d.id);seen.add(id);const n=jlSnap(d),o=JL.get(id);JL.set(id,n);if(!o)continue;const out=[];
+    for(const k of['title','stage','value','close','client','excl','fee'])if(o[k]!==n[k])out.push({at,k,a:o[k],b:n[k]});
+    for(const p of Object.keys(n.ivs))if(!(p in o.ivs))out.push({at,k:'party+',p,b:n.ivs[p]});else if(o.ivs[p]!==n.ivs[p])out.push({at,k:'status',p,a:o.ivs[p],b:n.ivs[p]});
+    for(const p of Object.keys(o.ivs))if(!(p in n.ivs))out.push({at,k:'party-',p,a:o.ivs[p]});
+    if(out.length)d.jl=[...(Array.isArray(d.jl)?d.jl:[]),...out].slice(-300)}
+  for(const id of[...JL.keys()])if(!seen.has(id))JL.delete(id)}
+const jlOf=d=>(Array.isArray(d?.jl)?d.jl:[]).filter(x=>isObj(x)&&x.k&&!isNaN(Date.parse(x.at)));
+const JL_G={stage:['stage'],value:['value','fee'],parties:['party+','party-','status','excl'],other:['title','close','client']};
+const jlSt=v=>t((IVST.find(y=>y[0]===v)||[,v||'—'])[1]);
+const jlPn=p=>{const c=person(p);return c?fn(c):t('Removed contact')};
+const jlVal=(k,v)=>{if(v==null||v==='')return'—';if(k==='stage')return stageName(v);if(k==='value'){const[a,c]=String(v).split('|');return+a?money(+a,c||S.cfg.cur||'USD'):'—'}
+  if(k==='close')return fmtDate(v);if(k==='client')return jlPn(v);if(k==='excl'){const[p,u]=String(v).split('|');return jlPn(p)+(u?' · '+t('until {d}',{d:fmtDate(u)}):'')}
+  if(k==='fee'){try{const f=JSON.parse(v),b=[];if(f.pct)b.push(f.pct+' %');if(f.ret)b.push(t('Retainer')+' '+money(+f.ret,f.cur||S.cfg.cur||'USD'));if(Array.isArray(f.tiers)&&f.tiers.length)b.push(t('{n} tiers',{n:f.tiers.length}));return b.join(' · ')||t('Changed')}catch(e){return t('Changed')}}return String(v)};
+const JL_L={title:'Name',stage:'Stage',value:'Value',close:'Expected close',client:'Client',excl:'Exclusivity',fee:'Fees','party+':'Party added','party-':'Party removed',status:'Status'};
+const jlLine=x=>{const what=t(JL_L[x.k]||x.k),ar=S.cfg.lang==='ar'?' ← ':' → ';if(x.k==='party+')return{what,txt:jlPn(x.p)+' · '+jlSt(x.b)};if(x.k==='party-')return{what,txt:jlPn(x.p)};if(x.k==='status')return{what,txt:jlPn(x.p)+' · '+jlSt(x.a)+ar+jlSt(x.b)};return{what,txt:jlVal(x.k,x.a)+ar+jlVal(x.k,x.b)}};
+const jlBtn=d=>{const n=jlOf(d).length;return`<button class="btn sm" data-a="jl-open" data-id="${d.id}">${ic('edit',14)}${t('Change log')}${n?` · <bdi>${n}</bdi>`:''}</button>`};
+const JLF={g:''};
+function jlSheet(d){const l=jlOf(d).filter(x=>!JLF.g||JL_G[JLF.g].includes(x.k)).slice().reverse();
+  sheet(t('Change log · {deal}',{deal:'⁨'+(d.title||'—')+'⁩'}),`<div class="jl-f" role="group" aria-label="${esc(t('Filter'))}">${[['',t('All')],['stage',t('Stage')],['value',t('Value and fees')],['parties',t('Parties')],['other',t('Other')]].map(([k,lb])=>`<button class="chip${JLF.g===k?' on':''}" data-a="jl-g" data-id="${d.id}" data-k="${k}" aria-pressed="${JLF.g===k}">${esc(lb)}</button>`).join('')}</div>
+    ${l.length?`<ol class="jl-l">${l.map(x=>{const o=jlLine(x);return`<li><time datetime="${esc(x.at)}">${esc(fmtDate(isoDay(x.at)))} · <bdi>${esc(new Date(x.at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}))}</bdi></time><b>${esc(o.what)}</b><span>${esc(o.txt)}</span></li>`}).join('')}</ol>`:`<p class="hint">${t(jlOf(d).length?'Nothing for this filter.':'Changes to this deal will be listed here from now on.')}</p>`}
+    <div class="sheet-f">${jlOf(d).length?`<button class="btn" data-a="jl-csv" data-id="${d.id}">${ic('up',16)}CSV</button>`:''}<button class="btn primary" data-a="deal-edit" data-id="${d.id}">${t('Done')}</button></div>`,'jl-sh')}
+A['jl-open']=el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id));if(!d)return;JLF.g='';jlSheet(d)};
+A['jl-g']=el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id));if(!d)return;JLF.g=el.dataset.k||'';jlSheet(d)};
+A['jl-csv']=el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id));if(!d)return;const sep=S.cfg.lang==='fr'?';':',',q=v=>{v=csvSafe(String(v??''));return/[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[[t('Date'),t('Time'),t('What changed'),t('Detail')],...jlOf(d).map(x=>{const o=jlLine(x);return[isoDay(x.at),new Date(x.at).toTimeString().slice(0,5),o.what,o.txt]})];
+  download((d.title||'deal').replace(/[^\w-]+/g,'-')+'-change-log.csv','\ufeff'+rows.map(r=>r.map(q).join(sep)).join('\n'),'text/csv')};
 A['deal-memo']=async el=>{const d=S.deals.find(x=>String(x.id)===String(el.dataset.id));if(!d)return;const c=person(d.contactId);
   sheet(t('Deal memo'),`<div class="rec" style="padding:30px 0"><div class="spin"></div><p class="hint">${t('Writing the executive summary…')}</p></div>`);const sn=SHEET_N;
   let m={};const facts=[`Deal: ${d.title}`,`Value: ${money(d.value,dcur(d))}`,`Stage: ${d.stage} (${dealP(d)}%)`,d.sector&&`Sector: ${d.sector}`,d.geo&&`Geography: ${d.geo}`,d.closeDate&&`Expected close: ${d.closeDate}`,...dfVals(d).map(([k,v])=>`${k}: ${v}`),d.notes&&`Notes: ${d.notes}`,
@@ -6414,7 +6451,7 @@ A['deal-edit']=el=>{
     ${d.id?`<h5 style="margin:14px 0 8px">${t('Checklist')}${ckOf(d).length?` · \u2066${ckDone(d)}/${ckOf(d).length}\u2069`:''}</h5>${ckBlock(d)}`:''}
     ${d.id?`<h5 style="margin:14px 0 8px">${t('Links')}</h5>${linksBlock('d',d)}`:''}
     ${d.id?dealActivity(d):''}
-    ${d.id?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn sm" data-a="deal-memo" data-id="${d.id}">${ic('note',14)}${t('Deal memo (PDF)')}</button><button class="btn sm" data-a="cal-open" data-id="${d.id}">${ic('cal',14)}${t('Process calendar')}${(n=>n?` · <bdi style="color:var(--red)">${n===1?t('1 late'):t('{n} late',{n})}</bdi>`:'')(calOf(d).filter(x=>x.st==='late').length)}</button><button class="btn sm" data-a="tz-go" data-id="${d.id}">${ic('note',14)}${t('Anonymous teaser')}${isObj(d.tz)?' ✓':''}</button>${person(d.contactId)?`<button class="btn sm" data-a="cu-go" data-id="${d.id}">${ic('email',14)}${t('Client update')}${isoDay(d.cu)?` · <bdi>${esc(fmtDate(d.cu))}</bdi>`:''}</button>`:''}<button class="btn sm" data-a="qa" data-id="${d.id}">${ic('check',14)}${t('Due diligence')}${(n=>n?` · <bdi>${t('{n} open',{n})}</bdi>`:'')(qaOpen(d))}</button><button class="btn sm" data-a="dc-open" data-id="${d.id}">${ic('up',14)}${t('Documents')}${dcOf(d).length?` · <bdi>${dcIn(d)}/${dcOf(d).length}</bdi>`:''}${(n=>n?` · <bdi style="color:var(--red)">${n===1?t('1 late'):t('{n} late',{n})}</bdi>`:'')(dcOf(d).filter(dcLate).length)}</button><label class="btn sm" style="cursor:pointer">${ic('up',14)}${t('Read a document')}<input type="file" accept=".pdf,.docx,.xlsx,.txt,.md,.csv,application/pdf,text/plain" data-c="doc-file" data-id="${d.id}" hidden></label></div>`:''}
+    ${d.id?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn sm" data-a="deal-memo" data-id="${d.id}">${ic('note',14)}${t('Deal memo (PDF)')}</button>${jlBtn(d)}<button class="btn sm" data-a="cal-open" data-id="${d.id}">${ic('cal',14)}${t('Process calendar')}${(n=>n?` · <bdi style="color:var(--red)">${n===1?t('1 late'):t('{n} late',{n})}</bdi>`:'')(calOf(d).filter(x=>x.st==='late').length)}</button><button class="btn sm" data-a="tz-go" data-id="${d.id}">${ic('note',14)}${t('Anonymous teaser')}${isObj(d.tz)?' ✓':''}</button>${person(d.contactId)?`<button class="btn sm" data-a="cu-go" data-id="${d.id}">${ic('email',14)}${t('Client update')}${isoDay(d.cu)?` · <bdi>${esc(fmtDate(d.cu))}</bdi>`:''}</button>`:''}<button class="btn sm" data-a="qa" data-id="${d.id}">${ic('check',14)}${t('Due diligence')}${(n=>n?` · <bdi>${t('{n} open',{n})}</bdi>`:'')(qaOpen(d))}</button><button class="btn sm" data-a="dc-open" data-id="${d.id}">${ic('up',14)}${t('Documents')}${dcOf(d).length?` · <bdi>${dcIn(d)}/${dcOf(d).length}</bdi>`:''}${(n=>n?` · <bdi style="color:var(--red)">${n===1?t('1 late'):t('{n} late',{n})}</bdi>`:'')(dcOf(d).filter(dcLate).length)}</button><label class="btn sm" style="cursor:pointer">${ic('up',14)}${t('Read a document')}<input type="file" accept=".pdf,.docx,.xlsx,.txt,.md,.csv,application/pdf,text/plain" data-c="doc-file" data-id="${d.id}" hidden></label></div>`:''}
     <div class="sheet-f">${d.id?`<button class="btn danger" data-a="deal-del" data-id="${d.id}">${t('Delete')}</button>`:''}<button class="btn" data-a="close">${t('Cancel')}</button><button class="btn primary" data-a="deal-save" data-id="${d.id||''}">${t('Save')}</button></div>`);
 };
 A['deal-save']=el=>{
@@ -6449,6 +6486,7 @@ function mergeDeals(keep,drop){const empty=v=>v===undefined||v===null||v===''||(
   for(const k of['title','value','currency','closeDate','sector','geo','by','byThx','prob','contactId','contactName','group','why','fee','raise','li','tz','wia','excl','cps','docs','ndaTerm','waves','mms','tomb','om','xc','fin','fbs','im','ct','loi','ff','ref','eng','np','lf','vr','eo','pn','da','px'])if(empty(keep[k])&&!empty(drop[k]))keep[k]=drop[k];
   for(const k of['pl'])if(isObj(keep[k])||isObj(drop[k])){const m={...(isObj(drop[k])?drop[k]:{})};for(const[i,v]of Object.entries(isObj(keep[k])?keep[k]:{}))m[i]=ddLate(m[i],v);keep[k]=m}
   if(isObj(keep.tzSent)||isObj(drop.tzSent)){const m={...(isObj(drop.tzSent)?drop.tzSent:{})};for(const[k,v]of Object.entries(isObj(keep.tzSent)?keep.tzSent:{}))m[k]=ddLate(m[k],v);keep.tzSent=m}if(odDue(keep)||odDue(drop))keep.plDue=ddLate(odDue(keep),odDue(drop));if(meEnd(keep)||meEnd(drop))keep.mdEnd=ddLate(meEnd(keep),meEnd(drop));if(isoDay(keep.mdRen)||isoDay(drop.mdRen))keep.mdRen=ddLate(isoDay(keep.mdRen),isoDay(drop.mdRen));
+  if(Array.isArray(keep.jl)||Array.isArray(drop.jl)){keep.jl=ddUnion(keep.jl,drop.jl,x=>x.at+'|'+x.k+'|'+(x.p??'')+'|'+(x.b??'')).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).slice(-300);if(!keep.jl.length)delete keep.jl}
   if(Array.isArray(keep.fb)||Array.isArray(drop.fb)){keep.fb=ddUnion(keep.fb,drop.fb,x=>String(x.id));if(!keep.fb.length)delete keep.fb}
   if(keep.contactId&&person(keep.contactId))keep.contactName=fn(person(keep.contactId));
   const nk=String(keep.notes||'').trim(),nd=String(drop.notes||'').trim();keep.notes=nk&&nd&&!nk.includes(nd)?nk+'\n\n'+nd:nk||nd;
