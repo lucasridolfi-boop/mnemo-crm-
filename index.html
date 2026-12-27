@@ -3699,7 +3699,7 @@ document.addEventListener('keydown',e=>{if(!$('#pm.on'))return;if(e.key==='Escap
 // non-participating liquidation preferences (a preferred holder takes the larger of its preference or its converted
 // share; seniority pari passu). d.sp={nd,ct,eo,fee,sh:[{id,name,pct,pref,inv}]}. Offers are shown as Party A, B…
 // ranked by amount, as in the client report.
-const spNum=v=>{const n=+String(v??'').replace(/[^\d.\-]/g,'');return Number.isFinite(n)?n:0};
+const spNum=v=>{if(typeof v==='number')return Number.isFinite(v)?v:0;const t0=String(v??'').trim().toLowerCase(),m=t0.match(/\d\s*(k|mn|mm|m|bn|b)\s*$/),mul=m?{k:1e3,m:1e6,mn:1e6,mm:1e6,bn:1e9,b:1e9}[m[1]]:1,n=bkNum(m?t0.slice(0,t0.length-m[0].length+1):t0);return Number.isFinite(n)?n*mul:0};
 const spOf=d=>{const o=isObj(d?.sp)?d.sp:{};return{nd:spNum(o.nd),ct:Math.max(0,spNum(o.ct)),eo:Math.min(100,Math.max(0,spNum(o.eo))),fee:o.fee!==0,sh:(Array.isArray(o.sh)?o.sh:[]).filter(isObj).map(x=>({id:String(x.id||uid()),name:String(x.name||''),pct:Math.max(0,spNum(x.pct)),pref:Math.max(0,spNum(x.pref)),inv:Math.max(0,spNum(x.inv))}))}};
 function spSplit(E,sh){const out=sh.map(()=>0);if(E<=0||!sh.length)return out;const P=sh.map(x=>x.pref>0&&x.inv>0?x.pref*x.inv:0),conv=sh.map(x=>!(x.pref>0&&x.inv>0));
   for(let it=0;it<=sh.length;it++){const claim=P.reduce((s,c,i)=>s+(conv[i]?0:c),0);
@@ -3743,10 +3743,10 @@ document.addEventListener('change',e=>{const el=e.target,c=el.dataset?.c;if(c!==
 // used to (job-change notes "Moved from A to B"), who knows someone there (links to the insiders), who mentions it in
 // their notes (confidential notes never read), LinkedIn connections, and the best warm path (reachPath).
 const RM_MV=['Moved from','Passé de','انتقل من'];
-function rmData(name){const k=normCo(name);if(!k)return null;const re=new RegExp('(^|[^\\p{L}\\p{N}])'+String(name).trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^\\p{L}\\p{N}])','iu');
+function rmData(name){const k=normCo(name);if(!k)return null;const shortN=String(name).trim().length<3;const re=new RegExp('(^|[^\\p{L}\\p{N}])'+String(name).trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^\\p{L}\\p{N}])','iu');
   const inside=S.clients.filter(c=>normCo(c.company||'')===k).sort((a,b)=>strength(b)-strength(a)),ins=new Set(inside.map(c=>String(c.id)));
   const alumni=[],ment=[];for(const c of S.clients){if(ins.has(String(c.id)))continue;let al=null,mn=null;
-    for(const e of events(c)){if(e.conf)continue;const txt=[e.title,e.text,e.sum].filter(Boolean).join(' · ');if(!txt||!re.test(txt))continue;
+    if(!shortN)for(const e of events(c)){if(e.conf)continue;const txt=[e.title,e.text,e.sum].filter(Boolean).join(' · ');if(!txt||!re.test(txt))continue;
       if(!al&&RM_MV.some(m=>{const i=txt.indexOf(m);return i>=0&&re.test(txt.slice(i,i+m.length+String(name).length+8))}))al=e;else if(!mn)mn=e}
     if(al)alumni.push({c,e:al});else if(mn)ment.push({c,e:mn})}
   const bridge=new Map;for(const c of inside)for(const id of linksOf(c).keys()){if(ins.has(String(id)))continue;const p=person(id);if(!p)continue;const o=bridge.get(String(id));if(!o||strength(c)>strength(o.to))bridge.set(String(id),{c:p,to:c})}
