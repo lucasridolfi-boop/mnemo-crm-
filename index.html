@@ -3092,13 +3092,13 @@ const engClient=d=>{const c=person(d.contactId);return c?String(c.company||'').t
 const engFirm=()=>{const m=meCard();return String(m.company||'').trim()||[m.firstname,m.name].filter(Boolean).join(' ').trim()};
 const engOk=d=>!['won','lost'].includes(d.stage)||!!d.eng;
 const engBtn=d=>{if(!engOk(d))return'';const s=engSigned(d),n=ENG_K.length-engEmpty(d).length;return`<button class="btn sm eng-b" data-a="eng-open" data-id="${esc(d.id)}">${ic('note',14)}${esc(s?t('Engagement letter · signed {d}',{d:fmtDate(s)}):n?t('Engagement letter · {n}/{m}',{n,m:ENG_K.length}):t('Engagement letter'))}</button>`};
-function engFacts(d){const c=person(d.contactId),f=feeOf(d)||{},cur=dcur(d),m=mdOf(d)||'sell',s=engSigned(d);
+function engFacts(d){const c=person(d.contactId),f=feeOf(d)||{},cur=dcur(d),m=mdGuess(d),s=engSigned(d);
   return[`Deal: ${d.title}`,`Company: ${loiCo(d)}`,`Mandate: ${MANDATES.find(y=>y[0]===m)[1]}`,c&&`Client: ${fn(c)}${c.company?' ('+c.company+')':''}`,engFirm()&&`Adviser: ${engFirm()}`,
     +d.value&&`Expected transaction size: ${loiM(+d.value,cur)}`,d.sector&&`Sector: ${d.sector}`,d.geo&&`Geography: ${d.geo}`,
     +f.ret&&`Monthly retainer: ${loiM(+f.ret,cur)}`,f.kind==='fixed'?(+f.fixed?`Success fee: ${loiM(+f.fixed,cur)} fixed`:''):f.kind==='tier'?(feeTiers(f).b.length?`Success fee by tiers of the transaction value: ${feeTierTxt(f,cur)}`:''):+f.pct?`Success fee: ${+f.pct} % of the transaction value`:'',f.kind!=='fixed'&&feeNum(f.min)&&`Minimum success fee: ${loiM(feeNum(f.min),cur)}`,
     +f.hold&&`Part of the success fee held back until release: ${+f.hold} %`,+f.terms&&`Invoices payable within ${+f.terms} days`,
     `Term: exclusive, ${engMo(d)} months from signing`,s&&`Signed on ${s}`,`Tail period: ${engTl(d)} months after the end of the mandate`].filter(Boolean).join('\n')}
-function engPlain(d){const f=feeOf(d)||{},cur=dcur(d),m=mdOf(d)||'sell',co=loiCo(d),cl=engClient(d)||loiTodo(t('client')),firm=engFirm()||loiTodo(t('your firm')),s=engSigned(d),r={};
+function engPlain(d){const f=feeOf(d)||{},cur=dcur(d),m=mdGuess(d),co=loiCo(d),cl=engClient(d)||loiTodo(t('client')),firm=engFirm()||loiTodo(t('your firm')),s=engSigned(d),r={};
   const pur={sell:t('the sale of {co}',{co}),buy:t('an acquisition by {co}',{co}),raise:t('a capital raise for {co}',{co}),coinv:t('a co-investment in {co}',{co})}[m];
   r.parties=t('{client} (the “Client”) appoints {firm} (the “Adviser”) as its financial adviser on {x}.',{client:cl,firm,x:pur});
   r.scope={sell:t('Preparing the teaser and the information memorandum, identifying and approaching buyers, running the process, and helping negotiate the offers and the purchase agreement up to closing.'),
@@ -3201,7 +3201,7 @@ A['np-seed']=el=>{const d=rzDeal(el),x=d&&npParty(d);if(!x||npL(d).length)return
 A['np-add']=el=>{const d=rzDeal(el);if(!d)return;const x=npParty(d),y={id:uid(),k:el.dataset.k||'',me:'',them:'',room:'',st:'talk'};npSet(d,{...(x&&!npOf(d).pid?{pid:x.id}:{}),items:[...npL(d),y]});npRe(d,`.np-sh [data-x="${y.id}"][data-k="${y.k?'me':'k'}"]`)};
 A['np-del']=el=>{const o=npItem(el);if(!o)return;const l=npL(o.d),i=l.indexOf(o.x);l.splice(i,1);npSet(o.d,{items:l});npRe(o.d);
   toast(t('Point removed'),{label:t('Undo'),run:()=>{const m=npL(o.d);m.splice(Math.min(i,m.length),0,o.x);npSet(o.d,{items:m});npRe(o.d);toast(t('Restored'))}})};
-function npFacts(d,x){const c=x&&person(x.id),o=x?ofT(x):{},cur=dcur(d),m=mdOf(d)||'sell';
+function npFacts(d,x){const c=x&&person(x.id),o=x?ofT(x):{},cur=dcur(d),m=mdGuess(d);
   return[`Deal: ${d.title}`,`Company: ${loiCo(d)}`,`Mandate: ${MANDATES.find(y=>y[0]===m)[1]} (I advise ${m==='buy'?'the buyer':m==='raise'?'the company raising':m==='coinv'?'the co-investor':'the seller'})`,c&&`Other party: ${fn(c)}${c.company?' ('+c.company+')':''}`,
     x&&+x.amt&&`Their offer: ${loiM(+x.amt,cur)}`,+o.val&&`Valuation offered: ${loiM(+o.val,cur)}`,o.cond&&`Conditions in their offer: ${o.cond}`,
     'Points:',...npL(d).map(y=>`- ${y.k||'Point'} [${npSt(y)==='ok'?'agreed':npSt(y)==='drop'?'dropped':'open'}]: our side: ${y.me||'?'}; their side: ${y.them||'?'}; room to give: ${y.room||'none stated'}${(Array.isArray(y.was)&&y.was.length)?'; they moved from: '+y.was.filter(isObj).map(w=>w.v).join(' → '):''}`)].filter(Boolean).join('\n')}
@@ -3976,6 +3976,7 @@ const DNC_K=[['asked','They asked not to be contacted'],['conflict','Conflict of
 const dncCo=name=>{const k=normCo(name||'');if(!k)return null;const v=S.cos?.['~n:'+k];return isObj(v)&&!v.del&&v.why?v:null};
 const dncOf=c=>{if(!c)return null;if(isObj(c.dnc)&&c.dnc.why)return{...c.dnc,src:'p'};const v=dncCo(c.company);return v?{...v,src:'co'}:null};
 const dncName=o=>t((DNC_K.find(x=>x[0]===o?.why)||DNC_K[3])[1]);
+const dncTag=c=>dncOf(c)?`<span class="dnc-c">${t('Do not contact')}</span> `:'';
 const dncChip=c=>dncOf(c)?`<span class="dnc-c">${t('Do not contact')}</span> · `:'';
 const dncBanner=c=>{const o=dncOf(c);return o?`<div class="card dnc-b" role="note"><b>${t('Do not contact')}</b><span dir="auto">${esc([o.src==='co'?t('Everyone at {co}',{co:o.name||c.company}):'',dncName(o),o.note||'',isoDay(o.at)?t('since {d}',{d:fmtDate(o.at)}):''].filter(Boolean).join(' · '))}</span><button class="btn sm" data-a="dnc-open" data-id="${esc(c.id)}">${t('Change')}</button></div>`:''};
 function dncSheet(c){const o=dncOf(c)||{},co=String(c.company||'').trim();
@@ -5089,6 +5090,8 @@ const mdOk=k=>typeof k==='string'&&Object.hasOwn(MD_TPL,k);
 const mdMap=v=>{const x=norm(v);return/co.?inv|مشترك/.test(x)?'coinv':/sell|cession|vente|بيع/.test(x)?'sell':/buy|acqui|achat|استحواذ/.test(x)?'buy':/raise|fund|levee|تمويل/.test(x)?'raise':''};
 const mdCf=()=>dfDefs().find(f=>f.type==='list'&&/^(mandate|mandat|type of mandate|type de mandat|التفويض)$/i.test(String(f.name||'').trim()));
 const mdOf=d=>{if(mdOk(d?.mandate))return d.mandate;const f=mdCf(),v=f&&cfVal(d,f);return v?mdMap([].concat(v)[0]):''};
+// a deal without a mandate type but with a fundraise target is a fundraise (tombstone, announcement, engagement letter…)
+const mdGuess=d=>mdOf(d)||(+d?.raise?.target>0?'raise':'sell');
 const mdName=k=>t((MANDATES.find(x=>x[0]===k)||['',''])[1]);
 const mdMine=k=>{const l=mdOk(k)&&S.cfg.mdTpl?.[k];return Array.isArray(l)?l.filter(x=>isObj(x)&&typeof x.t==='string'&&x.t.trim()).slice(0,60):null};
 // steps of a mandate: [{t,o}] — the user's own template if saved, else Mnemo's (translated)
@@ -5668,7 +5671,7 @@ const updFacts=d=>{const r=raiseSum(d),pct=r.target?Math.round(r.off/r.target*10
 A['rz-upd']=el=>{const d=rzDeal(el);if(!d)return;UPD.deal=d.id;const l=ivsOf(d);
   sheet(t('Investor update'),`<p class="hint" style="margin-bottom:10px">${t('Mnemo writes one update on {deal} from the raise tracker, then adds a line for where each investor stands. Other investors and their amounts are never mentioned.',{deal:`<b dir="auto">${esc(d.title)}</b>`})}</p>
   <label class="field"><span>${t('What is new? (optional)')}</span><textarea class="textarea" id="upd-new" dir="auto" style="min-height:80px" placeholder="${t('e.g. Anchor investor signed, data room updated with Q3 numbers, closing moved to February')}"></textarea></label>
-  <h5 style="margin:12px 0 6px">${t('Send to')}</h5><div class="card rows">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-upd="${c.id}" ${x.st==='declined'?'':'checked'}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}${x.upd?' · '+esc(t('update sent {d}',{d:fmtDate(x.upd)})):''}</span></span></label>`}).join('')}</div>
+  <h5 style="margin:12px 0 6px">${t('Send to')}</h5><div class="card rows">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-upd="${c.id}" ${x.st==='declined'||dncOf(c)?'':'checked'}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${dncTag(c)}${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}${x.upd?' · '+esc(t('update sent {d}',{d:fmtDate(x.upd)})):''}</span></span></label>`}).join('')}</div>
   <div class="sheet-f"><button class="btn" data-a="close">${t('Cancel')}</button><button class="btn primary" data-a="upd-write">${ic('spark',14)}${t('Write the update')}</button></div>`)};
 A['upd-write']=async()=>{const d=S.deals.find(x=>String(x.id)===String(UPD.deal));if(!d)return;const ids=[...document.querySelectorAll('[data-upd]:checked')].map(x=>x.dataset.upd);if(!ids.length){toast(t('Choose at least one investor.'));return}
   const news=($('#upd-new')?.value||'').trim();Object.assign(UPD,{ids,body:'',subj:'',lines:{}});sheet(t('Investor update'),'<div class="rec"><div class="spin"></div></div>');
@@ -5781,9 +5784,9 @@ const tbCl=d=>tbS(tbOf(d).cl)||person(d.contactId)?.company||String(d.title||'')
 const tbCp=d=>{const v=tbOf(d);if(typeof v.cp==='string')return tbS(v.cp);const w=pcWho(d).filter(id=>!pcIsCl(d,id)).map(person).filter(Boolean);return w.length===1?(w[0].company||fn(w[0])):''};
 const tbYear=d=>(kycDay(isoDay(d.stageAt))||todayISO()).slice(0,4);
 const tbAmt=d=>tbOf(d).amt&&+d.value>0?money(+d.value,dcur(d)):'';
-const tbLine=d=>{const m=mdOf(d)||'sell',a=tbCl(d),b=tbCp(d),x=tbAmt(d);
+const tbLine=d=>{const m=mdGuess(d),a=tbCl(d),b=tbCp(d),x=tbAmt(d);
   return m==='buy'?(b?t('{a} has acquired {b}',{a,b}):t('{a} has completed an acquisition',{a})):m==='raise'?(x?t('{a} has raised {x}',{a,x}):t('{a} has completed a fundraise',{a})):m==='coinv'?(b?t('{a} has invested in {b}',{a,b}):t('{a} has completed a co-investment',{a})):(b?t('{a} has been acquired by {b}',{a,b}):t('{a} has been sold',{a}))};
-const tbRole=d=>tbS(tbOf(d).role)||t({buy:'Buy-side adviser to {a}',raise:'Placement adviser to {a}',coinv:'Adviser to {a}'}[mdOf(d)]||'Sell-side adviser to {a}',{a:tbCl(d)});
+const tbRole=d=>tbS(tbOf(d).role)||t({buy:'Buy-side adviser to {a}',raise:'Placement adviser to {a}',coinv:'Adviser to {a}'}[mdGuess(d)]||'Sell-side adviser to {a}',{a:tbCl(d)});
 const tbFirm=()=>{const m=meCard();return String(m.company||[m.firstname,m.name].filter(Boolean).join(' ')||'').trim()};
 const tbMeta=d=>[d.sector?t(d.sector):'',d.geo?t(d.geo):''].filter(Boolean).join(' · ');
 const tbOk=d=>kycDay(tbOf(d).ok);
@@ -5797,7 +5800,7 @@ const TB_CSS='.tb{border:1px solid #d2d2d7;border-radius:14px;padding:22px 18px;
 const NW_K=[['li','LinkedIn post'],['pr','Press release']];
 const NW={k:'li',lg:''};
 const nwOf=d=>isObj(d?.nw)?d.nw:null;
-const nwFacts=d=>{const m=mdOf(d)||'sell',q=String(refOf(d).q||'').trim(),ok=!!refOf(d).ok;
+const nwFacts=d=>{const m=mdGuess(d),q=String(refOf(d).q||'').trim(),ok=!!refOf(d).ok;
   return{mandate:{sell:'sale of the company',buy:'acquisition',raise:'fundraise',coinv:'co-investment'}[m]||'transaction',client:tbCl(d),counterparty:tbCp(d)||'(undisclosed: do not name or guess it)',
     amount:tbAmt(d)||'(undisclosed: give no figure, no range, no valuation)',sector:d.sector||'',region:d.geo||'',year:tbYear(d),role:tbRole(d),firm:tbFirm()||'(my firm: unnamed)',quote:q&&ok?q:''}};
 // the plain version is composed in the chosen language (the interface language is swapped for the time of composing)
@@ -5829,7 +5832,7 @@ ${f.quote?'Client quote (verbatim, may be used once): '+f.quote:'No client quote
 Tone: discreet, grateful to the client and the teams, no superlatives about ourselves.`,{max:700}));
     if(!out)throw new Error('empty');if($('#nw-t'))$('#nw-t').value=out;d.nw={k:NW.k,lg,text:out,at:new Date().toISOString()};save()}
   catch(e){aiFail(e)}finally{if(b.isConnected){b.disabled=false;b.innerHTML=ic('spark',15)+t('Write it with AI')}}};
-function tbSheet(d){const v=tbOf(d),ok=tbOk(d),m=mdOf(d)||'sell';
+function tbSheet(d){const v=tbOf(d),ok=tbOk(d),m=mdGuess(d);
   sheet(t('Tombstone · {deal}',{deal:d.title}),`<div class="tb-prev" id="tb-prev">${tbCard(d)}</div>
     <div class="grid2" style="margin-top:12px"><label class="field"><span>${t('Client as shown')}</span><input class="input" data-c="tb-f" data-k="cl" data-id="${esc(d.id)}" dir="auto" maxlength="120" value="${esc(tbCl(d))}"></label>${m!=='raise'?`<label class="field"><span>${t(m==='sell'?'Buyer as shown':'Target as shown')}</span><input class="input" data-c="tb-f" data-k="cp" data-id="${esc(d.id)}" dir="auto" maxlength="120" value="${esc(tbCp(d))}" placeholder="${t('Leave empty to keep it undisclosed')}"></label>`:''}</div>
     <label class="field"><span>${t('My role')}</span><input class="input" data-c="tb-f" data-k="role" data-id="${esc(d.id)}" dir="auto" maxlength="120" value="${esc(tbRole(d))}"></label>
@@ -5874,7 +5877,7 @@ A['rz-tz']=el=>{const d=rzDeal(el);if(!d)return;
   sheet(wv?t('Send the teaser')+' · '+wvLabel(d,wv):t('Send the teaser'),`<p class="hint" style="margin-bottom:10px">${t('Each person receives the anonymous teaser with their first name, and the offer of the NDA. You check and send the messages one by one; their status then moves to NDA sent.')}</p>
   <label class="field"><span>${t('Subject')}</span><input class="input" id="tzs-subj" dir="auto" value="${esc(t('{code} · confidential opportunity',{code:z.codename||tzCode(d)}))}"></label>
   <label class="field"><span>${t('Message (same for everyone)')}</span><textarea class="textarea" id="tzs-body" dir="auto" style="min-height:220px">${esc(tzsBody(d,z))}</textarea></label>
-  <h5 style="margin:12px 0 6px">${t('Send to')}</h5><div class="card rows">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-tzs="${c.id}" ${x.st==='contacted'?'checked':''}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}${sentAt[c.id]?' · '+esc(t('teaser sent {d}',{d:fmtDate(sentAt[c.id])})):''}</span></span></label>`}).join('')}</div>
+  <h5 style="margin:12px 0 6px">${t('Send to')}</h5><div class="card rows">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-tzs="${c.id}" ${x.st==='contacted'&&!dncOf(c)?'checked':''}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${dncTag(c)}${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}${sentAt[c.id]?' · '+esc(t('teaser sent {d}',{d:fmtDate(sentAt[c.id])})):''}</span></span></label>`}).join('')}</div>
   <p class="hint" style="margin-top:8px">${t('To attach the PDF, download it first.')}</p>
   <div class="sheet-f"><button class="btn" data-a="close">${t('Cancel')}</button><button class="btn" data-a="tz-pdf" data-id="${d.id}">${ic('down',15)}PDF</button><button class="btn primary" data-a="tzs-go">${t('Prepare the messages')}</button></div>`)};
 A['tzs-go']=()=>{const d=S.deals.find(x=>String(x.id)===TZS.deal);if(!d)return;const ids=[...document.querySelectorAll('[data-tzs]:checked')].map(x=>x.dataset.tzs);if(!ids.length){toast(t('Choose at least one person.'));return}
@@ -6616,7 +6619,7 @@ A['wk-pdf']=()=>{if(!wkData().length){toast(t('No open mandate yet.'));return}pr
 function bsSheet(d,pre){const l=ivsOf(d),sel=new Set(pre||[]);
   sheet(t('Change several'),`<p class="hint" style="margin-bottom:10px" dir="auto">${esc(d.title||'')}</p>
   <div class="chips" style="margin-bottom:10px" role="group" aria-label="${t('Select')}">${IVST.map(([k,lb])=>{const n=l.filter(x=>x.st===k).length;return n?`<button class="chip" data-a="bs-pick" data-k="${k}" aria-pressed="false">${t(lb)} · ${n}</button>`:''}).join('')}</div>
-  <div class="card rows bs-list">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-bs="${c.id}" data-st="${x.st}" ${sel.has(String(c.id))?'checked':''}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}</span></span></label>`}).join('')}</div>
+  <div class="card rows bs-list">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-bs="${c.id}" data-st="${x.st}" ${sel.has(String(c.id))&&!dncOf(c)?'checked':''}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${dncTag(c)}${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}</span></span></label>`}).join('')}</div>
   <label class="field" style="margin-top:12px"><span>${t('New status')}</span><select class="select" id="bs-st">${IVST.map(([k,lb])=>`<option value="${k}">${t(lb)}</option>`).join('')}</select></label>
   <div class="sheet-f"><button class="btn" data-a="rz-back" data-id="${d.id}">${t('Back')}</button><button class="btn primary" data-a="bs-go" data-id="${d.id}" id="bs-go">${bsLabel(sel.size)}</button></div>`)}
 const bsLabel=n=>n===1?t('Apply to 1'):t('Apply to {n}',{n});
@@ -6716,7 +6719,7 @@ A['pl-new']=el=>{const d=rzDeal(el);if(!d)return;PL.deal=String(d.id);const l=iv
   sheet(t('Process letter'),`<p class="hint" style="margin-bottom:10px">${t('Mnemo writes the letter from the deal’s dated milestones and your deadline, then you send it to each person one by one.')}</p>
   <label class="field"><span>${t('Indicative offers due')}</span><input class="input" type="date" id="pl-due" data-gc="${esc(d.id)}" value="${esc(plDue(d))}">${gcBox(plDue(d),d)}</label>
   <label class="field"><span>${t('Anything to add? (optional)')}</span><textarea class="textarea" id="pl-more" dir="auto" style="min-height:70px" placeholder="${t('e.g. management presentations in the week of 12 January, site visits on request')}"></textarea></label>
-  <h5 style="margin:12px 0 6px">${t('Send to')}</h5><div class="card rows">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-pl="${c.id}" ${x.st==='offer'?'':'checked'}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}${sentAt[c.id]?' · '+esc(t('letter sent {d}',{d:fmtDate(sentAt[c.id])})):''}</span></span></label>`}).join('')}</div>
+  <h5 style="margin:12px 0 6px">${t('Send to')}</h5><div class="card rows">${l.map(x=>{const c=person(x.id);return`<label class="hov nf-it"><input type="checkbox" data-pl="${c.id}" ${x.st==='offer'||dncOf(c)?'':'checked'}><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${dncTag(c)}${esc(t((IVST.find(y=>y[0]===x.st)||['',''])[1]))}${sentAt[c.id]?' · '+esc(t('letter sent {d}',{d:fmtDate(sentAt[c.id])})):''}</span></span></label>`}).join('')}</div>
   <div class="sheet-f"><button class="btn" data-a="close">${t('Cancel')}</button><button class="btn primary" data-a="pl-write">${ic('spark',14)}${t('Write the letter')}</button></div>`)};
 A['pl-write']=async()=>{const d=S.deals.find(x=>String(x.id)===PL.deal);if(!d)return;const ids=[...document.querySelectorAll('[data-pl]:checked')].map(x=>x.dataset.pl);if(!ids.length){toast(t('Choose at least one person.'));return}
   const due=isoDay($('#pl-due')?.value)||plDue(d),more=($('#pl-more')?.value||'').trim();Object.assign(PL,{ids,due,body:'',subj:''});sheet(t('Process letter'),'<div class="rec" style="padding:30px 0"><div class="spin"></div></div>');const sn=SHEET_N;
