@@ -1758,6 +1758,9 @@ function mergePeople(keep,drop){
   for(const d of S.deals){for(const x of Array.isArray(d.fb)?d.fb:[])if(isObj(x)&&String(x.pid)===did)x.pid=keep.id;
     // conflict decisions keyed by a person (own:pid, cli:pid:deal) follow the kept contact; the kept one's decision wins
     if(isObj(d.xc))for(const k of Object.keys(d.xc)){const z=k.split(':');if((z[0]==='own'||z[0]==='cli')&&z[1]===did){z[1]=kid;const nk=z.join(':');if(!d.xc[nk])d.xc[nk]=d.xc[k];delete d.xc[k]}}}
+  // per-person date maps on a deal (teaser sent, process letter sent) and data room sends follow the kept record; the kept one's entry wins
+  for(const d of S.deals){for(const k of['tzSent','pl'])if(isObj(d[k])&&d[k][did]!=null){if(d[k][kid]==null)d[k][kid]=d[k][did];delete d[k][did]}
+    for(const doc of vdOf(d))if(doc.to[did]){if(!doc.to[kid])doc.to[kid]=doc.to[did];delete doc.to[did]}}
   for(const d of S.deals)if(isObj(d.pcp)&&d.pcp[did]){d.pcp[kid]={...(isObj(d.pcp[did])?d.pcp[did]:{}),...(isObj(d.pcp[kid])?d.pcp[kid]:{})};delete d.pcp[did]}
   for(const d of S.deals)if(d.team?.length){const m=new Map;for(const x of d.team){const id=String(x.id)===did?keep.id:x.id;if(!m.has(String(id)))m.set(String(id),{...x,id})}d.team=[...m.values()]}
   // advisers on the other side, and the exclusive party, follow the kept record
@@ -1913,7 +1916,7 @@ function vlSheet(){const h=VL.hits;
     <div class="sheet-f"><button class="btn primary" data-a="vl-find">${t('Find who is mentioned')}</button></div>`
   :!h.length?`<p class="hint">${t('Nobody from your network is named in this text.')}</p><div class="sheet-f"><button class="btn" data-a="vl-back">${t('Back')}</button></div>`
   :`<label class="field"><span>${t('Note')}</span><textarea class="textarea" id="vl-s" style="min-height:70px" aria-label="${esc(t('Note'))}">${esc(VL.sum)}</textarea></label>
-    <div class="vl-l">${h.map(x=>{const id=String(x.c.id),dn=dncOf(x.c);return`<div class="card vl-r"><label class="fcheck"><input type="checkbox" data-vl="${esc(id)}"${VL.on[id]!==false?' checked':''}><span class="row-main"><b dir="auto">${esc(fn(x.c))}</b><span>${dn?`<span class="dnc-c">${t('Do not contact')}</span> `:''}${esc(x.why==='named'?t('Named in the article'):t('Works at {co}, named in the article',{co:x.co||''}))}</span></span></label>
+    <div class="vl-l">${h.map(x=>{const id=String(x.c.id),dn=dncOf(x.c);return`<div class="card vl-r"><label class="fcheck"><input type="checkbox" data-vl="${esc(id)}"${(VL.on[id]??x.why==='named')?' checked':''}><span class="row-main"><b dir="auto">${esc(fn(x.c))}</b><span>${dn?`<span class="dnc-c">${t('Do not contact')}</span> `:''}${esc(x.why==='named'?t('Named in the article'):t('Works at {co}, named in the article',{co:x.co||''}))}</span></span></label>
       ${x.snip?`<p class="vl-q" dir="auto">${esc(x.snip)}</p>`:''}${dn?'':`<textarea class="textarea vl-m" data-vm="${esc(id)}" dir="auto" aria-label="${esc(t('Message to {name}',{name:fn(x.c)}))}">${esc(VL.msg[id]??vlPlain(x))}</textarea><button class="btn sm ghost" data-a="vl-copy" data-id="${esc(id)}">${t('Copy')}</button>`}</div>`}).join('')}</div>
     <div class="sheet-f"><button class="btn" data-a="vl-back">${t('Back')}</button><button class="btn" data-a="vl-ai">${ic('spark',15)}${t('Write it with AI')}</button><button class="btn primary" data-a="vl-save">${t('Add the note')}</button></div>`;
   sheet(t('Network watch'),body,'wide vl-sh')}
@@ -1923,7 +1926,7 @@ A['vl-back']=()=>{vlKeep();VL.hits=null;vlSheet()};
 A['vl-find']=()=>{VL.text=$('#vl-t').value;VL.url=$('#vl-u').value.trim();if(VL.text.trim().length<20){toast(t('Paste a longer text.'));return}
   VL.hits=vlMatch(VL.text);VL.msg={};VL.on={};const s=VL.text.trim().split(/(?<=[.!?؟])\s+|\n+/).filter(x=>x.trim()).slice(0,2).join(' ');VL.sum=s.length>300?s.slice(0,297)+'…':s;vlSheet()};
 A['vl-copy']=el=>{vlKeep();const v=VL.msg[el.dataset.id]||'';navigator.clipboard.writeText(v).then(()=>toast(t('Copied')),()=>toast(t('Select the text and copy it manually.')))};
-A['vl-save']=()=>{vlKeep();const ids=(VL.hits||[]).filter(x=>VL.on[String(x.c.id)]!==false);if(!ids.length){toast(t('Choose at least one person.'));return}
+A['vl-save']=()=>{vlKeep();const ids=(VL.hits||[]).filter(x=>VL.on[String(x.c.id)]??x.why==='named');if(!ids.length){toast(t('Choose at least one person.'));return}
   const at=nowLocal();for(const x of ids){x.c.ints=x.c.ints||[];x.c.ints.push({id:uid(),title:t('In the news'),date:at,src:'note',tr:[VL.url,x.snip].filter(Boolean).join('\n'),sum:VL.sum||x.snip||''});x.c.updatedAt=new Date().toISOString()}
   save();closeSheet();render();toast(ids.length===1?t('Note added to {name}',{name:fn(ids[0].c)}):t('Note added to {n} people',{n:ids.length}))};
 A['vl-ai']=async el=>{vlKeep();const h=VL.hits||[];if(!h.length)return;el.disabled=true;el.textContent=t('Writing…');
@@ -1952,7 +1955,7 @@ const vdMsg=(doc,s,c)=>t('Hi {first}, just checking you could open “{doc}” (
 const vdBtn=d=>`<button class="btn sm" style="margin:8px 8px 4px 0" data-a="vd-open" data-id="${esc(d.id)}">${ic('note',14)}${t('Data room')}${vdChase(d).length?` · <bdi>${vdChase(d).length}</bdi>`:''}</button>`;
 function vdSheet(d){const docs=vdOf(d),pp=vdParties(d),rec=(doc,pid,s)=>{const c=person(pid);if(!c)return'';const st=vdSt(doc,s);
     return`<div class="vd-s"><span class="row-main"><b dir="auto">${esc(fn(c))}</b><span>${esc(t('Sent {d}',{d:fmtDate(s.at)}))}${s.seen?' · '+esc(t('opened {d}',{d:fmtDate(s.seen)})):''}</span></span>${vdChip(doc,s)}${st==='chase'?`<button class="btn sm ghost" data-a="vd-chase" data-id="${esc(d.id)}" data-doc="${esc(doc.id)}" data-p="${esc(pid)}">${t('Chase')}</button>`:''}${st&&st!=='seen'&&st!=='old'?`<button class="btn sm ghost" data-a="vd-seen" data-id="${esc(d.id)}" data-doc="${esc(doc.id)}" data-p="${esc(pid)}">${t('Opened')}</button>`:''}</div>`};
-  const byDoc=docs.map(doc=>{const l=Object.entries(doc.to),n=l.length,old=l.filter(([,s])=>vdSt(doc,s)==='old').length,ch=l.filter(([,s])=>vdSt(doc,s)==='chase').length;
+  const byDoc=docs.map(doc=>{const l=Object.entries(doc.to).filter(([pid])=>person(pid)),n=l.length,old=l.filter(([,s])=>vdSt(doc,s)==='old').length,ch=l.filter(([,s])=>vdSt(doc,s)==='chase').length;
     return`<div class="card vd-d"><div class="vd-h"><span class="row-main"><b dir="auto">${esc(doc.name)}</b><span>${esc(['v'+doc.ver,doc.nda?t('NDA required'):'',n?(n===1?t('sent to 1 party'):t('sent to {n} parties',{n})):t('not sent yet'),ch?t('{n} not opened',{n:ch}):'',old?t('{n} with an older version',{n:old}):''].filter(Boolean).join(' · '))}</span></span>
       <button class="btn sm ghost" data-a="vd-edit" data-id="${esc(d.id)}" data-doc="${esc(doc.id)}" aria-label="${esc(t('Edit')+' · '+doc.name)}">${ic('edit',14)}</button><button class="btn sm" data-a="vd-send" data-id="${esc(d.id)}" data-doc="${esc(doc.id)}">${t('Send')}</button></div>${l.map(([pid,s])=>rec(doc,pid,s)).join('')}</div>`}).join('');
   const byParty=pp.map(x=>{const c=person(x.id),pid=String(x.id),got=docs.filter(doc=>doc.to[pid]),miss=docs.filter(doc=>!doc.to[pid]);
