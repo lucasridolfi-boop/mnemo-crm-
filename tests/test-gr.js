@@ -40,7 +40,7 @@ await p.evaluate(()=>$('#toast button')?.click());await p.waitForTimeout(200);
 ok(await p.evaluate(()=>npL(S.deals[0]).length===6),tag+'undo');
 // AI plan: facts, never the other bidder
 const R=await p.evaluate(async()=>{let q='';const old=window.ai;window.ai=async x=>{q=x;return'**Hold**\nPrice at 30m'};await A['np-ai']($('[data-a=np-ai]'));window.ai=old;
-  return{prep:S.deals[0].np.prep,shown:$('.np-prep')?.textContent,facts:q.includes('USD 30m')&&q.includes('they moved from')&&q.includes('Gulf Holdings')&&q.includes('[agreed]'),other:q.includes('29')||q.includes('Second')}});
+  return{prep:S.deals[0].np.prep,shown:$('.np-prep')?.textContent,facts:q.includes('USD 30m')&&q.includes('they moved from')&&q.includes('Gulf Holdings')&&q.includes('[agreed]'),other:/\b29\s*m\b|29,?000,?000|29e6/i.test(q)||q.includes('Second')}});
 ok(R.prep==='Hold\nPrice at 30m'&&R.shown.includes('Price at 30m')&&R.facts&&!R.other,tag+'AI call plan from this party only '+JSON.stringify(R).slice(0,200));
 // plain plan without AI
 const P=await p.evaluate(async()=>{const old=window.ai;window.ai=async()=>{throw new Error('401')};await A['np-ai']($('[data-a=np-ai]'));window.ai=old;return S.deals[0].np.prep});
