@@ -2074,7 +2074,7 @@ function hlOf(d){if(!isObj(d)||['won','lost'].includes(d.stage))return null;cons
   if(!next){sc+=1;why.push(t('No next step planned'))}
   if(moved){sc-=1}if(ago!=null&&ago<=7)sc-=1;
   const lv=sc>=4?'stop':sc>=2?'slow':'ok';
-  const act=late.length?{k:'step',label:t('Clear the overdue step: {x}',{x:late[0].title||''})}:(ago==null||ago>21)&&c?{k:'call',label:t('Get back to {name}',{name:first(c)}),c}:!next?{k:'next',label:t('Plan the next step')}:null;
+  const act=late.length?{k:'step',label:t('Clear the overdue step: {x}',{x:late[0].title||''})}:(ago==null||ago>21)&&c&&!dncOf(c)?{k:'call',label:t('Get back to {name}',{name:first(c)}),c}:!next?{k:'next',label:t('Plan the next step')}:null;
   return{lv,sc,why,act,moved,ago}}
 const HL_L={ok:'Active',slow:'Slowing',stop:'Stalled'};
 const hlChip=d=>{const h=hlOf(d);return h&&h.lv!=='ok'?`<span class="chip ${h.lv==='stop'?'red':'orange'} hl-c">${esc(t(HL_L[h.lv]))}</span>`:''};
@@ -5342,7 +5342,7 @@ const pcSt=(d,pid)=>{const v=pcIsCl(d,pid)?d.pc:(isObj(d.pcp)?d.pcp[String(pid)]
 const pcPut=(d,pid,v)=>{if(pcIsCl(d,pid)){d.pc=v;return}d.pcp={...(isObj(d.pcp)?d.pcp:{}),[String(pid)]:v}};
 const pcStepP=(d,pid)=>{if(!isObj(d)||d.stage!=='won'||!person(pid))return 0;const st=pcSt(d,pid);if(st.off)return 0;const n=daysSince(d.stageAt);if(n===null)return 0;const m=PC_M.filter(x=>n>=x).pop();return m&&n<m+120&&!st[m]?m:0};
 const pcStep=d=>pcStepP(d,d.contactId);
-const pcDueP=(d,pid)=>!!pcStepP(d,pid)&&!(pcSt(d,pid).until&&pcSt(d,pid).until>todayISO());
+const pcDueP=(d,pid)=>!!pcStepP(d,pid)&&!dncOf(person(pid))&&!(pcSt(d,pid).until&&pcSt(d,pid).until>todayISO());
 const pcDue=d=>pcWho(d).some(pid=>pcDueP(d,pid));
 const pcItems=()=>S.deals.flatMap(d=>pcWho(d).filter(pid=>pcDueP(d,pid)).map(pid=>({d,c:person(pid),m:pcStepP(d,pid),cl:pcIsCl(d,pid)}))).sort((a,b)=>Date.parse(a.d.stageAt)-Date.parse(b.d.stageAt)||b.cl-a.cl);
 const pcList=()=>[...new Set(pcItems().map(o=>o.d))];
