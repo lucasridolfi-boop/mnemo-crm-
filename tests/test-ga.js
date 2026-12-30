@@ -17,7 +17,7 @@ const seed=()=>{const T=n=>agAdd(todayISO(),n)+'T10:00:00Z';
 (async()=>{const b=await chromium.launch();let errs=[];
 for(const [vp,lang] of VPS){const p=await open(b,vp,lang),tag=`[${vp.width} ${lang}] `;await p.evaluate(seed);
 const F=await p.evaluate(()=>{const d=S.deals.find(x=>x.id==='N1'),q=id=>qaOf(d).find(x=>x.id===id);const l=qbFind(d,q('q1'));return{n:l.length,a:l.map(o=>o.a),ids:l.map(o=>o.x.id),tm:qbFind(d,q('q2')).length,fr:qbFind(d,{q:'Quel est le taux de churn des clients ces trois dernières années ?'}).map(o=>o.x.id).join(),cedar:qbFind(S.deals.find(x=>x.id==='N2'),qaOf(S.deals.find(x=>x.id==='N2'))[0]).map(o=>[o.d.id,o.a])}});
-ok(F.n===1&&F.ids[0]==='o1'&&F.a[0]==='[…] churn was 4% a year; […] got the cohort file.',tag+'similar answers, names of the other deal masked, duplicates once '+JSON.stringify(F.a));
+ok(F.n===1&&F.ids[0]==='o1'&&F.a[0]==='[…] churn was […] a year; […] got the cohort file.',tag+'similar answers, names and figures of the other deal masked, duplicates once '+JSON.stringify(F.a));
 ok(F.fr==='o4',tag+'a French question finds the French answer (accents, plurals) '+F.fr);
 ok(F.tm===0,tag+'unrelated question: nothing');ok(F.cedar.length===1&&F.cedar[0][0]==='N1'&&F.cedar[0][1].includes('KPMG'),tag+'answer from another open deal');
 // register: mark on open questions only
@@ -31,13 +31,13 @@ const E=await p.evaluate(()=>({n:document.querySelectorAll('.qb-c').length,meta:
 ok(E.n===1&&E.meta.startsWith('Project Palm')&&!E.q.includes('Sara'),tag+'edit sheet lists them with deal and date '+E.meta);
 ax=await axe(p,'.sheet');ok(!ax.length,tag+'axe answer sheet '+ax.join());ok(await noOverflow(p),tag+'no overflow');
 await p.fill('#qa-a','my draft');await p.click('.qb-c [data-a=qb-use]');await p.waitForTimeout(150);
-ok(await p.evaluate(()=>$('#qa-a').value.startsWith('[…] churn was 4%')),tag+'Use puts the answer in the box');
+ok(await p.evaluate(()=>$('#qa-a').value.startsWith('[…] churn was […] a year')),tag+'Use puts the answer in the box');
 await p.click('#toast button');await p.waitForTimeout(100);ok(await p.evaluate(()=>$('#qa-a').value==='my draft'),tag+'Undo brings back what was typed');
 await p.evaluate(()=>closeSheet());errs.push(...p.errs);await p.ctx.close()}
 {const p=await open(b,{width:1280,height:900},'en');await p.evaluate(seed);
 // AI prompt gets the other deals' answers, masked
 const q=await p.evaluate(async()=>{let got='';const old=window.ai;window.ai=async x=>{got=x;return'{"answer":"ok","missing":""}'};A['qa-ed']({dataset:{id:'N1',q:'q1'}});await A['qa-ai']($('[data-a=qa-ai]'));window.ai=old;return got});
-ok(/ANSWERS I GAVE ON OTHER DEALS/.test(q)&&q.includes('[…] churn was 4%')&&!/Sara|Sahara/.test(q),'AI facts: past answers, masked');
+ok(/ANSWERS I GAVE ON OTHER DEALS/.test(q)&&q.includes('[…] churn was […] a year')&&!/Sara|Sahara/.test(q),'AI facts: past answers, masked');
 // same-deal duplicate: answer then another party asks the same
 ok(await p.evaluate(()=>{const d=S.deals.find(x=>x.id==='N1');d.qa.push({id:'q9',q:'Confirm the name of the auditor and the opinion of the audit',st:'open',at:todayISO()});save();const l=qbFind(d,d.qa.find(x=>x.id==='q9'));return l[0]?.x.id==='q3'&&l[0].a==='Audited by KPMG, clean opinion.'}),'same deal: earlier answer offered unmasked');
 // XSS
