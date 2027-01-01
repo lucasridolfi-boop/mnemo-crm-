@@ -2,10 +2,10 @@
 // of won deals, frequent contacts; deduplicated), AI thank-you note with fallback, sent note remembered per year, PDF
 // (won table, fees, thank-you list, introducers), year switch, AI summary in the PDF, axe, overflow, XSS
 const {chromium}=require('playwright');const {VPS,open,axe,noOverflow,ok}=require('./lib');
-const seed=()=>{S.deals.length=0;S.clients.length=0;const y=new Date().getFullYear(),Y=(m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T10:00:00.000Z`,P=(m,d)=>`${y-1}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T10:00:00.000Z`,td=todayISO();
-  const iv=(n,base)=>Array.from({length:n},(_,i)=>({id:'i'+base+i,title:'Call',date:agAdd(td,-(i+1))+'T09:00',src:'call',tr:'',sum:''}));
+const seed=()=>{S.deals.length=0;S.clients.length=0;const y=new Date().getFullYear(),Y=(m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T10:00:00.000Z`,P=(m,d)=>`${y-1}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T10:00:00.000Z`,td=todayISO(),cy=n=>{const x=agAdd(td,n);return x.slice(0,4)===td.slice(0,4)?x:td},cyT=n=>{const x=agAdd(td,n);return x.slice(0,4)===td.slice(0,4)?x+'T09:00':new Date(Date.now()-6e4).toISOString().slice(0,16)};
+  const iv=(n,base)=>Array.from({length:n},(_,i)=>({id:'i'+base+i,title:'Call',date:cyT(-(i+1)),src:'call',tr:'',sum:''}));
   S.clients.push({id:'k1',firstname:'Karim',name:'Client',company:'Desert Foods',ints:iv(1,'k')},{id:'b1',firstname:'Bader',name:'Intro',company:'Gulf Holdings',ints:[]},{id:'f1',firstname:'Farah',name:'Frequent',ints:iv(5,'f')},{id:'o1',firstname:'Omar',name:'Old',ints:[]});
-  S.deals.push({id:'W1',title:'Project Oasis',stage:'won',stageAt:new Date(Date.now()-864e5*2).toISOString(),createdAt:Y(1,5),value:3e7,currency:'USD',contactId:'k1',by:'b1',hist:[],fee:{kind:'fixed',fixed:5e5,inv:[{id:'x1',amt:2e5,date:agAdd(td,-3),paid:true,paidAt:agAdd(td,-1)},{id:'x2',amt:1e5,date:agAdd(td,-2)}]}},
+  S.deals.push({id:'W1',title:'Project Oasis',stage:'won',stageAt:(x=>x.slice(0,4)===td.slice(0,4)?new Date(Date.now()-864e5*2).toISOString():new Date(Date.now()-6e4).toISOString())(agAdd(td,-2)),createdAt:Y(1,5),value:3e7,currency:'USD',contactId:'k1',by:'b1',hist:[],fee:{kind:'fixed',fixed:5e5,inv:[{id:'x1',amt:2e5,date:cy(-3),paid:true,paidAt:cy(-1)},{id:'x2',amt:1e5,date:cy(-2)}]}},
     {id:'W0',title:'Old Deal',stage:'won',stageAt:P(6,1),createdAt:P(1,1),value:1e6,contactId:'o1',hist:[]});
   save();render(true)};
 (async()=>{const b=await chromium.launch();let errs=[];

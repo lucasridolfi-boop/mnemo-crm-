@@ -4,8 +4,8 @@
 const {chromium}=require('playwright');const {VPS,open,axe,noOverflow,ok}=require('./lib');
 const seed=()=>{S.deals.length=0;S.clients.length=0;const td=todayISO();
   S.clients.push({id:'k1',firstname:'Karim',name:'Client',ints:[]},{id:'i1',firstname:'Ines',name:'Intro',ints:[]});
-  S.deals.push({id:'S1',title:'Project Oasis',mandate:'sell',stage:'won',stageAt:new Date().toISOString(),value:2e7,cur:'USD',contactId:'k1',by:'i1',hist:[],
-    fee:{kind:'pct',pct:2,inv:[{id:'v1',k:'sf',label:'Success fee',amt:4e5,date:agAdd(td,-5),paid:true,paidAt:agAdd(td,-2)},{id:'v2',label:'Retainer',amt:1e5,date:agAdd(td,-3)}]}});
+  const cy=n=>{const x=agAdd(td,n);return x.slice(0,4)===td.slice(0,4)?x:td};S.deals.push({id:'S1',title:'Project Oasis',mandate:'sell',stage:'won',stageAt:new Date().toISOString(),value:2e7,cur:'USD',contactId:'k1',by:'i1',hist:[],
+    fee:{kind:'pct',pct:2,inv:[{id:'v1',k:'sf',label:'Success fee',amt:4e5,date:cy(-5),paid:true,paidAt:cy(-2)},{id:'v2',label:'Retainer',amt:1e5,date:cy(-3)}]}});
   S.deals.push({id:'S2',title:'Open',mandate:'sell',stage:'negotiation',value:1e7,cur:'USD',contactId:'k1',hist:[],prob:50,closeDate:agAdd(td,30),fee:{kind:'pct',pct:2,inv:[],sh:[{id:'z',name:'Co Adviser',pct:25}]}});
   save();render(true)};
 (async()=>{const b=await chromium.launch();let errs=[];

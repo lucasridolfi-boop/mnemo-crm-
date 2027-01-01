@@ -8,7 +8,9 @@ const seed=()=>{const Y=+todayISO().slice(0,4)+1;
   let eid='';for(let i=0;i<366&&!eid;i++){const x=agAdd(Y+'-01-01',i),h=gcHij(x);if(h&&h.m===12&&h.d===10)eid=x}
   S.deals.push({id:'G1',title:'Project Falcon',mandate:'sell',stage:'negotiation',sector:'Logistics',geo:'UAE',value:3e7,cur:'USD',contactId:'k1',hist:[],plDue:eid,closeDate:Y+'-12-02',ivs:[{id:'b1',st:'nda'}],raise:{target:1}});
   S.deals.push({id:'G2',title:'Project Thames',mandate:'sell',stage:'qualified',geo:'United Kingdom',value:1e6,cur:'GBP',contactId:'l1',hist:[]});
-  save();render(true);window.__eid=eid;window.__Y=Y};
+  save();render(true);window.__eid=eid;window.__Y=Y;
+  // a plain Wednesday in mid-October of that year (a fixed date can fall on a weekend)
+  {let x=Y+'-10-11';while(new Date(x+'T12:00:00Z').getUTCDay()!==3)x=agAdd(x,1);window.__wed=x}};
 (async()=>{const b=await chromium.launch();let errs=[];
 // rules
 {const p=await open(b,{width:1280,height:900},'en');await p.evaluate(seed);
@@ -19,7 +21,7 @@ const R=await p.evaluate(()=>{const Y=__Y,G1=S.deals.find(d=>d.id==='G1'),G2=S.d
   return{cc:gcCc(G1).sort().join(),cc2:gcCc(G2).join(),cc0:gcCc(null).join(),eid:gcOf(__eid,G1)?.k,eidTo:gcOf(__eid,G1)?.to,ram:gcOf(ram,G1),nd,ndTo:nd&&[wd(nd.to),!!gcDay(nd.to,['ae','sa'])],
     sa:gcDay(Y+'-09-23',['sa'])?.label,saAe:gcDay(Y+'-09-23',['ae'])?.k||'',sum:gcDay(Y+'-07-14',['ae']),uk:gcOf(__eid,G2),
     fri:[gcDay(fri,['ae'])?.k||'',gcDay(fri,['sa'])?.k],sat:gcDay(sat,['ae'])?.k,sun:[gcDay(sun,['ae'])?.k,gcDay(sun,['sa'])?.k||''],
-    ok:gcDay(Y+'-10-13',['ae','sa'])}});
+    ok:gcDay(__wed,['ae','sa'])}});
 ok(R.cc==='ae,sa','countries from geo + cities of client and parties '+R.cc);ok(R.cc2===''&&R.cc0==='ae','UK deal: no Gulf rules; nothing known: UAE');
 ok(R.eid==='adha'&&R.eidTo>await p.evaluate(()=>__eid),'Eid al-Adha flagged with a later suggestion '+R.eidTo);
 ok(R.ram?.k==='ramadan'&&R.ram.soft,'Ramadan: soft warning');ok(R.nd?.label==='UAE National Day'&&R.ndTo[0]>=1&&R.ndTo[0]<=4&&!R.ndTo[1],'national day → next clear Monday–Thursday '+R.nd?.to);
@@ -30,7 +32,7 @@ await p.evaluate(()=>A['deal-edit']({dataset:{id:'G1'}}));await p.waitForTimeout
 const h1=await p.evaluate(()=>$('#d-close').closest('label').querySelector('.gc-h').textContent);
 ok(h1.includes('UAE National Day')&&h1.includes('Use'),'deal form: warning on the expected close '+h1.slice(0,80));
 let ax=await axe(p,'.sheet');ok(!ax.length,'axe deal form '+ax.join());
-await p.fill('#d-close',await p.evaluate(()=>__Y+'-10-13'));await p.waitForTimeout(150);
+await p.fill('#d-close',await p.evaluate(()=>__wed));await p.waitForTimeout(150);
 ok(await p.evaluate(()=>$('#d-close').closest('label').querySelector('.gc-h').textContent===''),'hint clears on a clear date');
 await p.fill('#d-close',await p.evaluate(()=>__eid));await p.waitForTimeout(150);
 const to=await p.evaluate(()=>$('#d-close').closest('label').querySelector('[data-a=gc-use]').dataset.to);
