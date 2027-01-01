@@ -1730,7 +1730,9 @@ function coMerge(keepName,dropName){const kk=normCo(keepName),dk=normCo(dropName
   for(const c of S.clients)if(normCo(c.company||'')===dk)c.company=keepName;
   for(const x of S.li)if(x.co&&normCo(x.co)===dk)x.co=keepName;
   const a=coNote(keepName),b=coNote(dropName);if(b)S.cos[kk]={name:keepName,note:a?(a.note+'\n\n'+b.note).slice(0,2000):b.note,at:now};
-  if(S.cos[dk])S.cos[dk]={name:dropName,del:1,at:now}}
+  if(S.cos[dk])S.cos[dk]={name:dropName,del:1,at:now};
+  const tk='~t:'+kk,td='~t:'+dk,ta=S.cos[tk],tb=S.cos[td];if(isObj(tb)&&!tb.del&&isObj(tb.t)){const t0=isObj(ta)&&!ta.del&&isObj(ta.t)?ta.t:null,lg=[...(Array.isArray(t0?.log)?t0.log:[]),...(Array.isArray(tb.t.log)?tb.t.log:[])].filter(isObj).sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-30);
+    S.cos[tk]={name:keepName,t:t0?{...tb.t,...t0,log:lg}:{...tb.t,log:lg},at:now};S.cos[td]={name:dropName,del:1,at:now}}}
 const coVarCard=(x,i)=>{const n=o=>o.people.length===1?t('1 person'):t('{n} people',{n:o.people.length});
   return`<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">${[x.a,x.b].map(o=>`<div style="display:flex;gap:12px;align-items:center">${av(o.name,'sm')}<span class="row-main"><b>${esc(o.name)}</b><span>${esc(n(o))} · ${esc(o.people.slice(0,3).map(fn).join(', '))}</span></span></div>`).join('')}
   <div class="sheet-f" style="padding:0;flex-wrap:wrap"><button class="btn sm" data-a="covar-no" data-n="${i}">${t('Different companies')}</button><button class="btn sm" data-a="covar-keep" data-n="${i}" data-w="b">${t('Keep “{name}”',{name:esc(x.b.name)})}</button><button class="btn primary sm" data-a="covar-keep" data-n="${i}" data-w="a">${t('Keep “{name}”',{name:esc(x.a.name)})}</button></div></div>`};
@@ -3755,8 +3757,9 @@ function cqList(){const td=todayISO(),m=new Map(),done=cqState().r;
   for(const c of S.clients){const d=dueIn(c);if(d!==null&&d<=0)add(c,40+Math.min(9,-d),d<0?t('Keep-in-touch overdue by {n} days',{n:-d}):t('Keep-in-touch due today'))}
   return[...m.values()].sort((a,b)=>b.p-a.p||b.why.length-a.why.length||fn(a.c).localeCompare(fn(b.c))).slice(0,CQ_MAX)}
 const cqToday=()=>{const l=cqList();if(!l.length)return'';return`<section class="section"><div class="card cq-ban"><span class="tl-ic">${ic('call',16)}</span><span class="row-main"><b>${esc(l.length===1?t('1 call for today'):t('{n} calls for today',{n:l.length}))}</b><span dir="auto">${esc(l.slice(0,3).map(o=>fn(o.c)).join(' · '))}${l.length>3?' '+esc(t('and {n} more',{n:l.length-3})):''}</span></span><button class="btn primary sm" data-a="cq-start">${ic('call',14)}<span class="lbl">${t('Start my calls')}</span></button></div></section>`};
-const cqTel=c=>String(c?.phone||'').replace(/[^\d+]/g,'');
-function cqSheet(){const n=CQ.q.length;
+const telNum=v=>String(v||'').split(/\s*(?:ext\.?|extension|poste|x|#|تحويلة|داخلي)\s*\d*\s*$/i)[0].replace(/[^\d+]/g,'');
+const cqTel=c=>telNum(c?.phone);
+function cqSheet(){while(CQ.i<CQ.q.length&&!S.clients.includes(CQ.q[CQ.i]?.c))CQ.i++;const n=CQ.q.length;
   if(CQ.i>=n){const k=x=>CQ.res.filter(r=>r.k===x).length;sheet(t('Calls for today'),`<div class="cq-end"><span class="cq-ok">${ic('check',22)}</span><h3>${t('That’s all for today.')}</h3><p class="hint">${esc([t('{n} spoken',{n:k('spoke')}),t('{n} no answer',{n:k('na')}),t('{n} skipped',{n:k('skip')})].join(' · '))}</p></div><div class="sheet-f"><button class="btn primary" data-a="close">${t('Done')}</button></div>`,'cq-sh');return}
   const o=CQ.q[CQ.i],c=o.c,tel=cqTel(c),last=lastTouch(c),le=pastEvents(c)[0],td=todayISO(),tks=o.tasks.filter(x=>!x.done);
   sheet(t('Calls for today'),`<div class="cq-top"><span class="hint">${esc(t('Call {i} of {n}',{i:CQ.i+1,n}))}</span><div class="ck-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${CQ.i}" aria-label="${esc(t('Calls for today'))}"><i style="width:${Math.round(CQ.i/n*100)}%"></i></div></div>
@@ -7936,7 +7939,7 @@ A['li-import']=()=>sheet(t('Connect LinkedIn'),`<p class="hint">${t('LinkedIn do
   ${liCount()?`<p class="hint">${S.li.some(x=>!isAb(x)&&!x.sample)?t('{n} connections already imported. A new file replaces them.',{n:liCount()}):t('Sample connections are shown for now. Your file replaces them.')}</p>`:''}`);
 // ── Job changes (Affinity-style): a new LinkedIn export shows who moved company or got a new title
 const MOVES_K='mnemo_moves';
-const movesGet=()=>{try{return JSON.parse(localStorage.getItem(MOVES_K)||'[]')}catch(e){return[]}};
+const movesGet=()=>{try{const l=JSON.parse(localStorage.getItem(MOVES_K)||'[]');return Array.isArray(l)?l.filter(x=>isObj(x)&&x.id!=null):[]}catch(e){return[]}};
 const movesSet=l=>{try{localStorage.setItem(MOVES_K,JSON.stringify(l))}catch(e){}};
 function jobMoves(list){
   const by=new Map;for(const x of list){if(x.url)by.set('u'+normUrl(x.url),x);if(x.email)by.set('e'+x.email.toLowerCase(),x);by.set('n'+norm(x.f+' '+x.l),x)}
@@ -8374,7 +8377,7 @@ function netPanel(){
   }else if(n){
     const x=n.li,warm=n.g.key!=='~'?n.g.crm.slice().sort((a,b)=>b.s-a.s)[0]:null,url=safeUrl(x.url);
     h=`${backBtn}<div style="display:flex;gap:14px;align-items:center">${av(n.name)}<div style="min-width:0"><h3>${esc(n.name)}</h3><p class="muted">${esc([x.pos,x.co].filter(Boolean).join(' · '))}</p></div></div>
-      <h4>${t('Place in your circle')}</h4><b style="font-size:17px">${isAb(x)?t('Phone contact'):t('LinkedIn connection')}</b><p class="hint" style="margin-top:4px">${x.on?t('Connected since')+' '+fmtDate(x.on)+'. ':''}${t('Not in Mnemo yet — no shared memory.')}</p>${x.phone||x.email?`<div style="margin-top:8px">${x.phone?`<a class="line" href="tel:${esc(String(x.phone).replace(/[^\d+]/g,''))}"><span>${esc(x.phone)}</span><span>${t('Call')}</span></a>`:''}${x.email?`<a class="line" href="mailto:${esc(x.email)}"><span style="overflow-wrap:anywhere">${esc(x.email)}</span><span>${t('Email')}</span></a>`:''}</div>`:''}
+      <h4>${t('Place in your circle')}</h4><b style="font-size:17px">${isAb(x)?t('Phone contact'):t('LinkedIn connection')}</b><p class="hint" style="margin-top:4px">${x.on?t('Connected since')+' '+fmtDate(x.on)+'. ':''}${t('Not in Mnemo yet — no shared memory.')}</p>${x.phone||x.email?`<div style="margin-top:8px">${x.phone?`<a class="line" href="tel:${esc(telNum(x.phone))}"><span>${esc(x.phone)}</span><span>${t('Call')}</span></a>`:''}${x.email?`<a class="line" href="mailto:${esc(x.email)}"><span style="overflow-wrap:anywhere">${esc(x.email)}</span><span>${t('Email')}</span></a>`:''}</div>`:''}
       <h4>${t('Warm path')}</h4>${warm?`<div class="path"><b>${t('You')}</b>${ic('arrow',14)}<button data-a="net-sel" data-n="${warm.id}" style="color:var(--accent);font-weight:600">${esc(warm.name)}</button>${ic('arrow',14)}<b>${esc(x.f||n.name)}</b></div><p class="hint" style="margin-top:8px">${t('{a} is in your {c} and works at the same company. Ask for an introduction.',{a:esc(warm.label),c:t(CIRCLES[warm.ring]).toLowerCase()})}</p>`:`<p class="hint">${t('No one you know well at this company yet. Reach out directly.')}</p>`}
       ${n.g.key!=='~'&&n.g.li.length>1?`<h4>${n.g.li.length+n.g.crm.length} ${t('people you know at')} ${esc(x.co)}</h4>${n.g.li.filter(m=>m!==n).slice(0,5).map(m=>line(m,esc(m.li.pos||''))).join('')}<button class="line" data-a="net-grp" data-g="${esc(n.g.key)}"><span style="color:var(--accent)">${t('See all')}</span><span></span></button>`:''}
       <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap"><button class="btn primary sm" data-a="li-add" data-n="${n.id}">${ic('plus',14)}${t('Add to Mnemo')}</button>${url?`<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">${ic('in',14)}LinkedIn</a>`:''}</div>`;
