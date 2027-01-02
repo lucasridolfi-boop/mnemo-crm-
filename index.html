@@ -1956,6 +1956,10 @@ function mergePeople(keep,drop){
   {const a=kycOf(keep),b=kycOf(drop);if(b&&(!a||b.exp>a.exp))keep.kyc={...b}}
   {const u=ddUnion(aqOf(keep),aqOf(drop),x=>String(x.id),a=>a);if(u.length)keep.acq=u;else delete keep.acq}
   if(String(keep.rt)===kid||String(keep.rt)===did)delete keep.rt;
+  // guest lists of the events I host (jj): the duplicate's place goes to the kept person, the most engaged answer wins
+  {const rk={yes:4,maybe:3,inv:2,no:1};for(const [k,v] of Object.entries(S.cos||{})){if(!k.startsWith('~h:')||!isObj(v)||v.del||!isObj(v.h)||!Array.isArray(v.h.g))continue;if(!v.h.g.some(g=>isObj(g)&&String(g.id)===did))continue;
+    const out=[];for(const g of v.h.g){if(!isObj(g))continue;const id=String(g.id)===did?keep.id:g.id,o=out.find(y=>String(y.id)===String(id));if(!o)out.push({...g,id});else if((rk[g.st]||0)>(rk[o.st]||0))o.st=g.st}
+    S.cos[k]={...v,h:{...v.h,g:out},at:new Date().toISOString()}}}
   for(const c of S.clients){if(c===drop)continue;if(String(c.introBy)===did)c.introBy=keep.id;if(c.rt!=null&&String(c.rt)===did)c.rt=keep.id;
     if(c.links)c.links=c.links.map(l=>String(l.id)===did?{...l,id:keep.id}:l).filter((l,i,a)=>String(l.id)!==String(c.id)&&a.findIndex(x=>String(x.id)===String(l.id))===i);
     if(c.unlinks)c.unlinks=c.unlinks.map(x=>x===did?kid:x);
@@ -5040,10 +5044,10 @@ const trWarn=(src,out)=>{const m=trFigs(src,out);return m.length?`<p class="tm-w
 const trChips=(act,cur,busy)=>`<div class="chips tr-c" role="group" aria-label="${esc(t('Translate into'))}">${TR_L.map(([k,l])=>`<button class="chip${cur===k?' on':''}" data-a="${act}" data-k="${k}" lang="${k}" aria-pressed="${cur===k}"${busy?' disabled':''}>${l}</button>`).join('')}</div>`;
 const TR={src:'',out:'',to:'',busy:false};
 // in a draft: replaces the text, Undo brings it back
-A['tr-draft']=async el=>{const ta=$('#draft-t'),to=el.dataset.k;if(!ta||TR.busy)return;const src=ta.value;if(!src.trim()){toast(t('Nothing to translate.'));return}if(trLangOf(src)===to){toast(t('The message is already in this language.'));return}
+A['tr-draft']=async el=>{const ta=$('#draft-t'),to=el.dataset.k,sn=SHEET_N;if(!ta||TR.busy)return;const src=ta.value;if(!src.trim()){toast(t('Nothing to translate.'));return}if(trLangOf(src)===to){toast(t('The message is already in this language.'));return}
   TR.busy=true;for(const b of document.querySelectorAll('.tr-c .chip'))b.disabled=true;el.classList.add('busy');const w=$('#tr-dw');if(w)w.innerHTML=`<p class="hint">${esc(t('Translating…'))}</p>`;let out=null;
   try{out=await trRun(src,to)}catch(e){aiFail(e)}finally{TR.busy=false}
-  for(const b of document.querySelectorAll('.tr-c .chip'))b.disabled=false;el.classList.remove('busy');const w2=$('#tr-dw');if(!$('#draft-t')){return}
+  for(const b of document.querySelectorAll('.tr-c .chip'))b.disabled=false;el.classList.remove('busy');const w2=$('#tr-dw');if(!$('#draft-t')||sn!==SHEET_N)return;
   if(!out){if(w2)w2.innerHTML=`<p class="hint">${esc(t('Translation needs the AI. Check your access code in Settings, or translate by hand.'))}</p>`;return}
   $('#draft-t').value=out;if(w2)w2.innerHTML=trWarn(src,out);
   toast(t('Translated into {lang}',{lang:TR_L.find(x=>x[0]===to)[1]}),{label:t('Undo'),run:()=>{const x=$('#draft-t');if(x){x.value=src;const w3=$('#tr-dw');if(w3)w3.innerHTML=''}}})};
