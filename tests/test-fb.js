@@ -9,10 +9,10 @@ await p.evaluate(()=>{const now=new Date().toISOString();S.clients.push({id:'f1'
 await p.waitForTimeout(300);
 ok(await p.evaluate(()=>!!$('[data-a=dc-open]')),tag+'Documents button on the deal');
 await p.click('[data-a=dc-open]');await p.waitForTimeout(300);
-ok(await p.evaluate(()=>$('.sheet').classList.contains('dc-sh')&&document.querySelectorAll('[data-a=dc-tpl]').length===5),tag+'empty sheet with 5 standard lists');
+ok(await p.evaluate(()=>$('.sheet').classList.contains('dc-sh')&&document.querySelectorAll('[data-a=dc-tpl]').length===6),tag+'empty sheet with 6 standard lists (IT and IP added in jg)');
 let ax=await axe(p,'.sheet');ok(!ax.length,tag+'axe empty '+ax.join());
 await p.click('[data-a=dc-tpl][data-k=fin]');await p.waitForTimeout(200);
-ok(await p.evaluate(()=>S.deals.find(d=>d.id==='fd').docs.length===4&&document.querySelectorAll('[data-a=dc-tpl]').length===4),tag+'financial list loaded (4), its chip gone');
+ok(await p.evaluate(()=>S.deals.find(d=>d.id==='fd').docs.length===4&&document.querySelectorAll('[data-a=dc-tpl]').length===5),tag+'financial list loaded (4), its chip gone');
 // paste a list with bullets and a duplicate
 const late=await p.evaluate(()=>agAdd(todayISO(),-2));
 await p.selectOption('#dc-c','legal');await p.fill('#dc-in','- Board minutes 2024\n• Shareholders agreement\n\n1. Board minutes 2024\n');await p.fill('#dc-w','Seller counsel');await p.fill('#dc-d',late);await p.click('[data-a=dc-add]');await p.waitForTimeout(200);
